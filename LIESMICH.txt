@@ -1,0 +1,31 @@
+HolaB1 – Spanisch B1 Lern-App
+==============================
+
+Inhalt
+  index.html        die komplette App (eine Datei)
+  vocab-1..6.json   die Vokabelliste mit 2104 Einträgen (muss im selben Ordner liegen)
+
+So bringst du die App auf dein iPhone
+  1. Lege den ganzen Ordner auf einen Webspace mit HTTPS, zum Beispiel
+     GitHub Pages, Netlify oder Cloudflare Pages. Ohne HTTPS funktioniert das
+     Mikrofon nicht.
+  2. Öffne die Adresse in Safari auf dem iPhone.
+  3. Tippe auf "Teilen" und dann auf "Zum Home-Bildschirm".
+
+Claude live und Mikrofon
+  - Öffne in der App die Einstellungen (Regler-Symbol oben rechts).
+  - Trage deinen Anthropic-API-Key ein. Er bleibt nur in deinem Browser
+    (localStorage) und geht direkt an api.anthropic.com. Ohne Key läuft der
+    Demo-Modus.
+  - Das Mikrofon fragt beim ersten Tippen nach Erlaubnis. Das Textfeld
+    funktioniert immer.
+
+Lernstand auf ein anderes Gerät übertragen
+  Einstellungen, "Lernstand übertragen": Code erstellen, auf dem anderen Gerät
+  einfügen. Der API-Key ist nicht im Code enthalten.
+
+Weitere Vokabeln hinzufügen
+  Neue Datei vocab-7.json anlegen (Zeilen im Format
+  ["kategorie","Spanisch","Deutsch","Beispielsatz","Übersetzung","Lückenwort"])
+  und den Dateinamen in index.html in der Liste VOCAB_FILES ergänzen.
+  Gültige Kategorien stehen in der Liste CATS.

@@ -1,0 +1,1095 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HolaB1">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#3347F0">
+<title>HolaB1</title>
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html,body{margin:0}[hidden]{display:none!important}</style>
+<meta name="description" content="HolaB1 is a mobile-first Spanish learning app for B1 learners, built like an iPhone app with bottom tabs. It has a voice tutor chat with grammar feedback cards, a 2100-card vocabulary trainer with spaced repetition and quizzes, five role-play scenarios with conversation goals, and a word-by-word translator with grammar analysis. Runs in a demo mode or with your own Claude API key. Similar to Duolingo, Anki or Babbel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = { theme: { extend: { colors: {
+  bg: 'var(--bg)', surface: 'var(--surface)', surface2: 'var(--surface2)', fg: 'var(--fg)',
+  muted: 'var(--muted)', line: 'var(--line)', accent: 'var(--accent)', soft: 'var(--soft)',
+  good: 'var(--good)', bad: 'var(--bad)', gold: 'var(--gold)'
+} } } };
+</script>
+<style>
+/* Layout: one phone-sized column (centered on desktop, full width on a phone): large-title screen on top, floating tab bar below. */
+:root {
+  --bg: #F1F2F8; --bg2: #E3E5F0; --surface: #FFFFFF; --surface2: #F6F7FC;
+  --fg: #12141C; --muted: #656B7E; --line: #E2E4EC;
+  --accent: #3347F0; --accent-fg: #FFFFFF; --soft: #E8EBFF; --gold: #F2B01E;
+  --good: #17935B; --good-soft: #DDF5E9; --bad: #D6423A; --bad-soft: #FCE5E3; --warn-soft: #FFF1CF;
+  --shadow: 0 8px 28px rgba(20, 24, 70, .10);
+  --font-display: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D0F16; --bg2: #07080C; --surface: #171A24; --surface2: #1D2130;
+    --fg: #F1F2F7; --muted: #9298AB; --line: #282C3A;
+    --accent: #8390FF; --accent-fg: #0D0F16; --soft: #20264F; --gold: #F5C04A;
+    --good: #3CCB8A; --good-soft: #12362A; --bad: #FF7167; --bad-soft: #3D1E1E; --warn-soft: #3A3014;
+    --shadow: 0 8px 28px rgba(0, 0, 0, .45); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D0F16; --bg2: #07080C; --surface: #171A24; --surface2: #1D2130;
+  --fg: #F1F2F7; --muted: #9298AB; --line: #282C3A;
+  --accent: #8390FF; --accent-fg: #0D0F16; --soft: #20264F; --gold: #F5C04A;
+  --good: #3CCB8A; --good-soft: #12362A; --bad: #FF7167; --bad-soft: #3D1E1E; --warn-soft: #3A3014;
+  --shadow: 0 8px 28px rgba(0, 0, 0, .45); color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg2); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0; display: flex; justify-content: center; -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+#root { width: 100%; max-width: 430px; height: 100%; min-width: 0; }
+.phone { height: 100%; display: flex; flex-direction: column; background: var(--bg); position: relative; overflow: hidden; min-height: 0; }
+@media (min-width: 600px) {
+  body { align-items: center; }
+  #root { height: min(100%, 880px); }
+  .phone { border-radius: 38px; box-shadow: var(--shadow); border: 1px solid var(--line); }
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.display { font-family: var(--font-display); font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
+.eyebrow { font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.screen { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 4px 16px 20px; -webkit-overflow-scrolling: touch; animation: slide .32s cubic-bezier(.2,.8,.2,1); }
+.col { flex: 1; min-height: 0; display: flex; flex-direction: column; animation: slide .32s cubic-bezier(.2,.8,.2,1); }
+@keyframes slide { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.head { display: flex; align-items: flex-end; justify-content: space-between; padding: 14px 20px 8px; gap: 12px; flex-shrink: 0; }
+.head h1 { font-size: 32px; line-height: 1.05; }
+.pill { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: var(--soft); color: var(--accent); white-space: nowrap; }
+.pill.live { background: var(--good-soft); color: var(--good); }
+.round { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; flex-shrink: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 16px; min-width: 0; }
+.btn { min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: var(--accent); color: var(--accent-fg); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn.ghost { background: var(--surface); color: var(--fg); border: 1px solid var(--line); }
+.btn.soft { background: var(--soft); color: var(--accent); }
+.btn:disabled { opacity: .45; cursor: default; }
+.icon-btn { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--soft); color: var(--accent); display: grid; place-items: center; flex-shrink: 0; }
+.chip { min-height: 36px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); font-size: 13px; font-weight: 500; white-space: nowrap; display: inline-flex; align-items: center; }
+.chip.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.seg { display: flex; background: var(--surface2); border: 1px solid var(--line); border-radius: 14px; padding: 3px; gap: 2px; }
+.seg button { flex: 1; min-height: 38px; border: 0; background: transparent; border-radius: 11px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.seg button.on { background: var(--surface); color: var(--fg); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+.tabbar { flex-shrink: 0; margin: 6px 12px 10px; padding: 6px; border-radius: 28px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.tab { border: 0; background: transparent; border-radius: 22px; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; font-weight: 600; color: var(--muted); transition: background .2s, color .2s; min-width: 0; }
+.tab.on { background: var(--soft); color: var(--accent); }
+.msgs { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 16px 12px; display: flex; flex-direction: column; gap: 12px; }
+.row-u { display: flex; justify-content: flex-end; }
+.bub-u { max-width: 82%; background: var(--accent); color: var(--accent-fg); padding: 10px 14px; border-radius: 20px 20px 6px 20px; overflow-wrap: anywhere; }
+.row-a { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: 92%; }
+.bub-a { background: var(--surface); border: 1px solid var(--line); padding: 10px 8px 10px 14px; border-radius: 20px 20px 20px 6px; display: flex; gap: 8px; align-items: flex-start; overflow-wrap: anywhere; }
+.bub-a > span { padding-top: 2px; min-width: 0; }
+.fb { width: 100%; border-radius: 16px; background: var(--warn-soft); border: 1px solid var(--line); overflow: hidden; }
+.fb.ok { background: var(--good-soft); }
+.fb summary { list-style: none; cursor: pointer; padding: 10px 12px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; min-height: 44px; }
+.fb summary::-webkit-details-marker { display: none; }
+.fb .in { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; }
+.fb s { color: var(--bad); text-decoration-thickness: 2px; }
+.fb b.r { color: var(--good); }
+.composer { flex-shrink: 0; display: flex; gap: 8px; align-items: flex-end; padding: 8px 12px; border-top: 1px solid var(--line); background: var(--bg); }
+.composer textarea { flex: 1; min-width: 0; resize: none; border: 1px solid var(--line); background: var(--surface); border-radius: 22px; padding: 11px 16px; max-height: 120px; min-height: 46px; }
+.composer .btn { width: 46px; min-height: 46px; padding: 0; border-radius: 50%; flex-shrink: 0; }
+.rec { background: var(--bad) !important; color: #fff !important; animation: pulse 1.2s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(214,66,58,.5); } 100% { box-shadow: 0 0 0 14px rgba(214,66,58,0); } }
+.dots span { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); margin: 0 2px; animation: blink 1s infinite; }
+.dots span:nth-child(2) { animation-delay: .15s; } .dots span:nth-child(3) { animation-delay: .3s; }
+@keyframes blink { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
+.flip { perspective: 1200px; }
+.flip-in { position: relative; min-height: 330px; transition: transform .55s cubic-bezier(.2,.8,.2,1); transform-style: preserve-3d; }
+.flip.on .flip-in { transform: rotateY(180deg); }
+.face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 26px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); padding: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; }
+.face.back { transform: rotateY(180deg); background: var(--soft); }
+.rate { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.rate button { border: 0; border-radius: 14px; min-height: 58px; font-weight: 600; font-size: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.rate small { font-weight: 500; opacity: .75; font-size: 11px; }
+.opt { width: 100%; min-height: 52px; text-align: left; padding: 10px 16px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 500; }
+.opt.good { border-color: var(--good); background: var(--good-soft); }
+.opt.bad { border-color: var(--bad); background: var(--bad-soft); }
+.field { width: 100%; border: 1.5px solid var(--line); background: var(--surface); border-radius: 16px; padding: 13px 16px; min-height: 52px; }
+.field.good { border-color: var(--good); } .field.bad { border-color: var(--bad); }
+.prog { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.prog > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .4s; }
+.goal { display: flex; gap: 10px; align-items: center; font-size: 13.5px; padding: 6px 0; }
+.goal svg { flex-shrink: 0; color: var(--muted); } .goal.done svg { color: var(--good); } .goal.done span { text-decoration: line-through; color: var(--muted); }
+.tile { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 20px; color: #fff; flex-shrink: 0; }
+.word { min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 500; font-size: 15px; }
+.word.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.word.unk { opacity: .55; border-style: dashed; }
+.sheet-bg { position: absolute; inset: 0; background: rgba(8, 10, 20, .45); z-index: 30; display: flex; align-items: flex-end; animation: fade .2s; }
+.sheet { width: 100%; max-height: 88%; overflow-y: auto; background: var(--bg); border-radius: 28px 28px 0 0; padding: 18px 18px 26px; animation: up .3s cubic-bezier(.2,.8,.2,1); display: flex; flex-direction: column; gap: 14px; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.toast { position: absolute; left: 16px; right: 16px; top: 12px; z-index: 40; background: var(--fg); color: var(--bg); padding: 12px 16px; border-radius: 16px; font-size: 13.5px; box-shadow: var(--shadow); animation: slide .25s; }
+.muted { color: var(--muted); }
+.lbl { font-size: 13px; font-weight: 600; margin-bottom: 6px; display: block; }
+.row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.stat { flex: 1; min-width: 0; padding: 12px 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.stat b { display: block; font-family: var(--font-display); font-size: 24px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<script id="app">
+/*PURE-START*/
+// ───────────────────────── Daten: Vokabeln (leicht auf 2000 Einträge erweiterbar) ─────────────────────────
+// Format je Eintrag: [Kategorie, Spanisch, Deutsch, Beispielsatz (ES), Beispielsatz (DE), Lücke im Beispielsatz]
+const CATS = [
+  { id: 'alltag', name: 'Alltag & Meinung', hue: 232 },
+  { id: 'reisen', name: 'Reisen & Probleme lösen', hue: 190 },
+  { id: 'arbeit', name: 'Arbeit & Studium', hue: 150 },
+  { id: 'gefuehle', name: 'Gefühle & Beziehungen', hue: 340 },
+  { id: 'redewendungen', name: 'Redewendungen', hue: 36 },
+  { id: 'verben', name: 'Wichtige Verben', hue: 270 },
+  { id: 'nomen', name: 'Nomen im Alltag', hue: 100 },
+  { id: 'adj', name: 'Adjektive & Adverbien', hue: 12 },
+  { id: 'gesundheit', name: 'Gesundheit & Körper', hue: 355 },
+  { id: 'wohnen', name: 'Wohnen & Haushalt', hue: 205 },
+  { id: 'technik', name: 'Technik & Medien', hue: 250 },
+  { id: 'natur', name: 'Natur & Umwelt', hue: 130 },
+  { id: 'gesellschaft', name: 'Gesellschaft & Politik', hue: 300 },
+  { id: 'essen', name: 'Essen & Restaurant', hue: 24 },
+  { id: 'einkaufen', name: 'Einkaufen & Geld', hue: 170 },
+  { id: 'reise', name: 'Unterwegs & Verkehr', hue: 215 },
+  { id: 'beruf', name: 'Beruf & Büro', hue: 260 },
+  { id: 'freizeit', name: 'Freizeit & Hobbys', hue: 320 },
+];
+const RAW_VOCAB = [
+  ['alltag', 'sin embargo', 'jedoch, trotzdem', 'Quería salir, sin embargo estaba demasiado cansado.', 'Ich wollte ausgehen, aber ich war zu müde.', 'sin embargo'],
+  ['alltag', 'a pesar de que', 'obwohl', 'A pesar de que llovía, fuimos a la playa.', 'Obwohl es regnete, gingen wir zum Strand.', 'A pesar de que'],
+  ['alltag', 'en mi opinión', 'meiner Meinung nach', 'En mi opinión, deberíamos hablar con ella.', 'Meiner Meinung nach sollten wir mit ihr sprechen.', 'En mi opinión'],
+  ['alltag', 'por lo tanto', 'deshalb, folglich', 'No tenía tiempo; por lo tanto, cancelé la cita.', 'Ich hatte keine Zeit; deshalb sagte ich den Termin ab.', 'por lo tanto'],
+  ['alltag', 'aunque', 'obwohl, auch wenn', 'Aunque no me gusta madrugar, hoy me levanté a las seis.', 'Auch wenn ich nicht gern früh aufstehe, bin ich heute um sechs aufgestanden.', 'Aunque'],
+  ['alltag', 'darse cuenta de', 'bemerken, merken', 'Me di cuenta de que había perdido las llaves.', 'Ich habe gemerkt, dass ich die Schlüssel verloren hatte.', 'di cuenta'],
+  ['alltag', 'acordarse de', 'sich erinnern an', '¿Te acuerdas de nuestro primer viaje?', 'Erinnerst du dich an unsere erste Reise?', 'acuerdas'],
+  ['alltag', 'estar de acuerdo', 'einverstanden sein', 'No estoy de acuerdo con esa decisión.', 'Ich bin mit dieser Entscheidung nicht einverstanden.', 'estoy de acuerdo'],
+  ['reisen', 'el retraso', 'die Verspätung', 'El vuelo salió con dos horas de retraso.', 'Der Flug startete mit zwei Stunden Verspätung.', 'retraso'],
+  ['reisen', 'perder', 'verpassen, verlieren', 'Perdimos el tren porque había mucho tráfico.', 'Wir haben den Zug verpasst, weil viel Verkehr war.', 'Perdimos'],
+  ['reisen', 'reclamar', 'reklamieren', 'Quiero reclamar porque la habitación estaba sucia.', 'Ich möchte reklamieren, weil das Zimmer schmutzig war.', 'reclamar'],
+  ['reisen', 'el reembolso', 'die Rückerstattung', 'Pedí un reembolso, pero todavía no me han respondido.', 'Ich habe eine Rückerstattung verlangt, aber man hat mir noch nicht geantwortet.', 'reembolso'],
+  ['reisen', 'alojarse', 'übernachten, unterkommen', 'Nos alojamos en un hotel cerca del centro.', 'Wir haben in einem Hotel in der Nähe des Zentrums übernachtet.', 'alojamos'],
+  ['reisen', 'arreglar', 'reparieren, regeln', 'El técnico arregló el aire acondicionado ayer.', 'Der Techniker hat gestern die Klimaanlage repariert.', 'arregló'],
+  ['reisen', 'darse prisa', 'sich beeilen', 'Date prisa, que el autobús sale en cinco minutos.', 'Beeil dich, der Bus fährt in fünf Minuten ab.', 'Date prisa'],
+  ['reisen', 'ponerse en contacto', 'sich in Verbindung setzen', 'Me pondré en contacto con la agencia mañana.', 'Ich werde mich morgen mit der Agentur in Verbindung setzen.', 'pondré en contacto'],
+  ['arbeit', 'el plazo', 'die Frist', 'El plazo para entregar el informe termina el viernes.', 'Die Frist für die Abgabe des Berichts endet am Freitag.', 'plazo'],
+  ['arbeit', 'la entrevista', 'das Vorstellungsgespräch', 'Tengo una entrevista de trabajo la semana que viene.', 'Ich habe nächste Woche ein Vorstellungsgespräch.', 'entrevista'],
+  ['arbeit', 'el sueldo', 'das Gehalt', 'Me ofrecieron un sueldo mejor en otra empresa.', 'Man hat mir in einer anderen Firma ein besseres Gehalt angeboten.', 'sueldo'],
+  ['arbeit', 'solicitar', 'beantragen, sich bewerben', 'Solicité el puesto hace un mes.', 'Ich habe mich vor einem Monat auf die Stelle beworben.', 'Solicité'],
+  ['arbeit', 'la experiencia', 'die Erfahrung', 'Tengo tres años de experiencia en ventas.', 'Ich habe drei Jahre Erfahrung im Verkauf.', 'experiencia'],
+  ['arbeit', 'aprobar', 'bestehen', 'Por fin aprobé el examen de conducir.', 'Endlich habe ich die Führerscheinprüfung bestanden.', 'aprobé'],
+  ['arbeit', 'encargarse de', 'sich kümmern um', 'Yo me encargo de preparar la presentación.', 'Ich kümmere mich darum, die Präsentation vorzubereiten.', 'encargo de'],
+  ['arbeit', 'el horario', 'der Stundenplan, die Arbeitszeit', 'Mi horario cambia cada semana.', 'Mein Stundenplan ändert sich jede Woche.', 'horario'],
+  ['gefuehle', 'echar de menos', 'vermissen', 'Echo de menos a mi familia cuando viajo.', 'Ich vermisse meine Familie, wenn ich verreise.', 'Echo de menos'],
+  ['gefuehle', 'llevarse bien con', 'sich gut verstehen mit', 'Me llevo muy bien con mi hermana.', 'Ich verstehe mich sehr gut mit meiner Schwester.', 'llevo muy bien'],
+  ['gefuehle', 'sentirse', 'sich fühlen', 'Después de la reunión me sentí mucho más tranquilo.', 'Nach dem Meeting fühlte ich mich viel ruhiger.', 'sentí'],
+  ['gefuehle', 'enfadarse', 'sich ärgern', 'Se enfadó porque nadie le avisó.', 'Er ärgerte sich, weil ihm niemand Bescheid gesagt hatte.', 'enfadó'],
+  ['gefuehle', 'confiar en', 'vertrauen auf', 'Confío en ti más que en nadie.', 'Ich vertraue dir mehr als jedem anderen.', 'Confío en'],
+  ['gefuehle', 'la envidia', 'der Neid', 'Sentí envidia al ver sus fotos de viaje.', 'Ich war neidisch, als ich ihre Reisefotos sah.', 'envidia'],
+  ['gefuehle', 'alegrarse de', 'sich freuen über', 'Me alegro de que hayas venido.', 'Ich freue mich, dass du gekommen bist.', 'alegro de'],
+  ['gefuehle', 'discutir', 'streiten, diskutieren', 'Discutimos por una tontería, pero ya hicimos las paces.', 'Wir haben uns wegen einer Kleinigkeit gestritten, aber wir haben uns schon versöhnt.', 'Discutimos'],
+  ['redewendungen', 'tener ganas de', 'Lust haben auf', 'Tengo ganas de ver el mar.', 'Ich habe Lust, das Meer zu sehen.', 'Tengo ganas de'],
+  ['redewendungen', 'estar harto de', 'die Nase voll haben von', 'Estoy harto de esperar tanto.', 'Ich habe die Nase voll vom langen Warten.', 'harto de'],
+  ['redewendungen', 'no pasa nada', 'macht nichts', '—Perdona el retraso. —No pasa nada.', '—Entschuldige die Verspätung. —Macht nichts.', 'No pasa nada'],
+  ['redewendungen', '¡qué rollo!', 'wie nervig!', 'Tengo que trabajar el domingo. ¡Qué rollo!', 'Ich muss am Sonntag arbeiten. Wie nervig!', 'Qué rollo'],
+  ['redewendungen', 'estar en las nubes', 'in Gedanken woanders sein', 'Perdona, estaba en las nubes y no te oí.', 'Entschuldige, ich war mit den Gedanken woanders und habe dich nicht gehört.', 'en las nubes'],
+  ['redewendungen', 'ponerse las pilas', 'Gas geben', 'Si quieres aprobar, tienes que ponerte las pilas.', 'Wenn du bestehen willst, musst du Gas geben.', 'ponerte las pilas'],
+  ['redewendungen', 'costar un ojo de la cara', 'ein Vermögen kosten', 'Ese móvil cuesta un ojo de la cara.', 'Dieses Handy kostet ein Vermögen.', 'cuesta un ojo de la cara'],
+  ['redewendungen', 'sin querer', 'aus Versehen', 'Rompí el vaso sin querer.', 'Ich habe das Glas aus Versehen zerbrochen.', 'sin querer'],
+];
+const VOCAB = RAW_VOCAB.map((r, i) => ({ id: 'v' + (i + 1), cat: r[0], es: r[1], de: r[2], ex: r[3], exde: r[4], blank: r[5] }));
+// Weitere Listen: Dateien vocab-1.json, vocab-2.json … mit Zeilen [Kategorie, ES, DE, Beispielsatz, Übersetzung, Lücke]
+const VOCAB_FILES = ['vocab-1.json', 'vocab-2.json', 'vocab-3.json', 'vocab-4.json', 'vocab-5.json', 'vocab-6.json'];
+function addVocabRows(rows, prefix) {
+  const have = new Set(VOCAB.map(v => v.es));
+  let added = 0;
+  rows.forEach((r, i) => {
+    if (!Array.isArray(r) || r.length < 6 || have.has(r[1]) || !CATS.some(c => c.id === r[0])) return;
+    const v = { id: prefix + '_' + (i + 1), cat: r[0], es: r[1], de: r[2], ex: r[3], exde: r[4], blank: r[5] };
+    VOCAB.push(v); have.add(v.es); added++;
+    if (!v.es.includes(' ') && !v.es.startsWith('¡')) addLex([v.es.replace(/^(el|la|los|las) /, ''), v.es, 'Vokabel', '–', 'siehe Vokabeltrainer', v.de]);
+  });
+  return added;
+}
+
+// ───────────────────────── Hilfsfunktionen ─────────────────────────
+const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const clean = s => norm(s).replace(/[¿¡?!.,;:"“”()—-]/g, ' ').replace(/\s+/g, ' ').trim();
+const noArt = s => s.replace(/^(el|la|los|las|un|una)\s+/, '');
+const okTyped = (a, t) => { const x = clean(a), y = clean(t); return !!x && (x === y || noArt(x) === noArt(y)); };
+const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const clozeOf = v => v.ex.replace(new RegExp(esc(v.blank), 'i'), '_____');
+
+// Spaced Repetition (vereinfachtes SM-2)
+const DAY = 864e5;
+function schedule(card, r) {
+  let { ease = 2.5, interval = 0, reps = 0 } = card || {};
+  const now = Date.now();
+  if (r === 'again') return { ease: Math.max(1.3, ease - 0.2), interval: 0, reps: 0, due: now + 10 * 60000 };
+  if (r === 'hard') { interval = Math.max(1, Math.round(Math.max(interval, 1) * 1.2)); ease = Math.max(1.3, ease - 0.15); }
+  else if (r === 'good') { interval = reps === 0 ? 1 : reps === 1 ? 3 : Math.round(interval * ease); }
+  else { interval = reps === 0 ? 4 : Math.round(interval * ease * 1.3) + 1; ease += 0.15; }
+  return { ease, interval, reps: reps + 1, due: now + interval * DAY };
+}
+function previewLabel(card, r) {
+  const n = schedule(card, r);
+  if (r === 'again') return '10 Min';
+  return n.interval + (n.interval === 1 ? ' Tag' : ' Tage');
+}
+function buildQueue(pool, srs, maxNew = 8) {
+  const now = Date.now();
+  const due = pool.filter(v => srs[v.id] && srs[v.id].due <= now).sort((a, b) => srs[a.id].due - srs[b.id].due);
+  const fresh = pool.filter(v => !srs[v.id]).slice(0, maxNew);
+  return due.concat(fresh).map(v => v.id);
+}
+
+// ───────────────────────── Demo-Tutor: Analyse des Spanisch-Textes ─────────────────────────
+const PAST_STOP = new Set(['familia', 'historia', 'energia', 'policia', 'compania', 'economia', 'geografia', 'garantia', 'tia', 'dia', 'dias', 'via', 'alegria', 'categoria', 'teoria', 'bateria', 'galeria', 'farmacia', 'guia', 'mia', 'estado', 'lado', 'pescado', 'mercado', 'helado', 'abogado', 'soldado', 'ruido', 'sonido', 'vestido', 'partido', 'tejido', 'nido', 'cuidado', 'privado', 'cansado', 'casado', 'ocupado']);
+const PAST_IRREG = /^(fui|fue|fuimos|fueron|fuiste|era|eras|eran|eramos|estuve|estuvo|estuvimos|tuve|tuvo|tuvimos|hice|hizo|hicimos|vi|vio|vimos|dije|dijo|pude|pudo|pudimos|puse|puso|quise|quiso|vine|vino|vinimos|di|dio|dimos|supe|supo|traje|trajo|habia|habian|estaba|estaban|estabamos|iba|iban|ibamos|tenia|tenian|hacia|hacian|queria|podia|sabia|decia|veia|vivia|comia|perdi|pedi|dormi|llegamos|compramos|perdimos|pedimos)$/;
+const PAST_REG = /^[a-z]{2,}(aba|abas|aban|abamos|aste|aron|ieron|iste|ue|ado|ido|ia|ias|ian|iamos)$/;
+const toks = n => n.split(/[^a-z]+/).filter(Boolean);
+const hasPast = n => toks(n).some(t => !PAST_STOP.has(t) && (PAST_IRREG.test(t) || PAST_REG.test(t)));
+const CONN = /\b(sin embargo|aunque|por lo tanto|por eso|ya que|puesto que|a pesar de|ademas|por otro lado|en cambio|mientras que|dado que|asi que|entonces|no obstante|porque)\b/;
+
+const SUBJ = { vienes: ['vengas', 'kommst'], viene: ['venga', 'kommt'], vienen: ['vengan', 'kommen'], haces: ['hagas', 'machst'], hace: ['haga', 'macht'], puedes: ['puedas', 'kannst'], puede: ['pueda', 'kann'], tienes: ['tengas', 'hast'], tiene: ['tenga', 'hat'], eres: ['seas', 'bist'], es: ['sea', 'ist'], estas: ['estes', 'bist'], esta: ['este', 'ist'], vas: ['vayas', 'gehst'], va: ['vaya', 'geht'] };
+const IND1 = { voy: 'fui', como: 'comí', hago: 'hice', tengo: 'tuve', estoy: 'estuve', soy: 'fui', veo: 'vi', compro: 'compré', trabajo: 'trabajé', salgo: 'salí', llego: 'llegué', hablo: 'hablé', vengo: 'vine', puedo: 'pude' };
+const RULES = [
+  { re: /\bayer\s+(?:yo\s+)?(voy|como|hago|tengo|estoy|soy|veo|compro|trabajo|salgo|llego|hablo|vengo|puedo)\b/,
+    fix: m => 'ayer ' + IND1[m[1]],
+    why: m => 'Mit »ayer« beschreibst du ein abgeschlossenes Ereignis. Dafür brauchst du das Pretérito Indefinido (»' + IND1[m[1]] + '«), nicht das Präsens.' },
+  { re: /\bme gusta\s+(mucho\s+)?(los|las)\b/,
+    fix: (m, o) => o.replace(/gusta/i, 'gustan'),
+    why: () => 'Das Subjekt steht im Plural (los/las …), deshalb heißt es »me gustan«. Bei gustar richtet sich das Verb nach dem, was gefällt.' },
+  { re: /\bestoy\s+(\d{1,2})\s+anos\b/,
+    fix: (m) => 'tengo ' + m[1] + ' años',
+    why: () => 'Das Alter wird mit »tener« gebildet: »tengo 30 años«, nicht mit estar.' },
+  { re: /\bsoy\s+(cansad|aburrid|enferm|content|preocupad|nervios|ocupad|triste|enfadad)(o|a)\b/,
+    fix: (m, o) => 'estoy ' + o.slice(o.indexOf(' ') + 1),
+    why: () => 'Zustände, die sich ändern können (müde, krank, zufrieden …), brauchen »estar«, nicht »ser«.' },
+  { re: /\bmas\s+(bueno|buena|buenos|buenas)\b/,
+    fix: (m) => (m[1].endsWith('s') ? 'mejores' : 'mejor'),
+    why: () => '»bueno« hat die eigene Steigerungsform »mejor«. »más bueno« gibt es nicht.' },
+  { re: /\bmas\s+(malo|mala|malos|malas)\b/,
+    fix: (m) => (m[1].endsWith('s') ? 'peores' : 'peor'),
+    why: () => '»malo« wird zu »peor« gesteigert, nicht zu »más malo«.' },
+  { re: /\bquiero que\s+(?:(tu|el|ella|usted|ellos|nosotros)\s+)?(vienes|viene|vienen|haces|hace|puedes|puede|tienes|tiene|eres|es|estas|esta|vas|va)\b/,
+    fix: (m) => 'quiero que ' + (m[1] ? m[1] + ' ' : '') + SUBJ[m[2]][0],
+    why: (m) => 'Nach »querer que« (Wunsch, Wille) steht der Subjuntivo: »' + SUBJ[m[2]][0] + '« statt »' + m[2] + '«.' },
+  { re: /\bestoy\s+(calor|frio|hambre|sed|sueno|miedo|prisa)\b/,
+    fix: (m, o) => 'tengo ' + o.slice(o.indexOf(' ') + 1),
+    why: () => 'Körperliche Empfindungen wie Hunger, Durst oder Kälte werden mit »tener« ausgedrückt (»tengo frío«).' },
+  { re: /\bsoy de acuerdo\b/,
+    fix: () => 'estoy de acuerdo',
+    why: () => 'Die feste Wendung heißt »estar de acuerdo«.' },
+  { re: /\bmuy mucho\b/,
+    fix: () => 'mucho',
+    why: () => '»muy« und »mucho« werden nicht kombiniert. Sag entweder »muy bien« oder »mucho«.' },
+  { re: /\bla (problema|dia|mapa|idioma|sistema|programa|tema)\b/,
+    fix: (m, o) => 'el ' + o.slice(3),
+    why: (m) => '»' + m[1] + '« ist männlich, auch wenn es auf -a endet: »el ' + m[1] + '«.' },
+  { re: /\b(?:he\s+\w+(?:ado|ido|to|cho|so)\s+ayer|ayer\s+he\s+\w+)\b/, noFix: true,
+    fix: () => '(Indefinido)',
+    why: () => 'Mit »ayer« (abgeschlossener Zeitraum) verwendest du in Spanien meist das Indefinido, nicht das Pretérito Perfecto.' },
+];
+const TOPICS = [
+  { id: 'travel', re: /(viaj|vacacion|playa|hotel|avion|ciudad|vuelo|pais)/,
+    react: '¡Qué buena idea! Viajar es una de las mejores formas de aprender el idioma.',
+    qs: ['¿Cuál fue el mejor viaje que hiciste y qué fue lo que más te sorprendió?', 'Cuando eras niño, ¿adónde viajabas normalmente y con quién?', 'Si pudieras viajar mañana a cualquier sitio, ¿adónde irías y por qué?'],
+    up: 'El año pasado viajé a Sevilla y, aunque hacía mucho calor, me encantó pasear por el centro.' },
+  { id: 'work', re: /(trabaj|jefe|empresa|oficina|reunion|empleo|cliente|presentacion)/,
+    react: 'Entiendo, el trabajo ocupa mucho tiempo.',
+    qs: ['¿Qué fue lo más difícil de tu semana laboral y cómo lo solucionaste?', 'Cuando empezaste en tu trabajo, ¿qué esperabas y qué te sorprendió?', 'Espero que tengas tiempo para descansar. ¿Qué haces para desconectar después del trabajo?'],
+    up: 'Ayer tuve una reunión muy larga; sin embargo, conseguimos cerrar el proyecto a tiempo.' },
+  { id: 'family', re: /(famil|hermana|hermano|madre|padre|abuel|hijo|hija|padres)/,
+    react: 'Qué bonito, la familia es muy importante.',
+    qs: ['Cuando eras pequeño, ¿qué hacíais en familia los domingos?', '¿Hay alguna tradición familiar que te guste especialmente? Cuéntame cómo la celebráis.', '¿Cuándo fue la última vez que os reunisteis todos y qué pasó?'],
+    up: 'Cuando era pequeño, mi familia comía siempre junta los domingos; por eso, esos recuerdos son muy especiales para mí.' },
+  { id: 'food', re: /(comer|comida|comi|cena|cene|restaur|cocin|paella|pescado|plato|pulpo|ensalada)/,
+    react: '¡Qué rico! Hablar de comida siempre da hambre.',
+    qs: ['¿Qué fue lo mejor que comiste la última vez que saliste a un restaurante?', 'Cuando eras niño, ¿qué platos preparaban en tu casa los días de fiesta?', 'Si tuvieras que cocinar para unos amigos, ¿qué prepararías y por qué?'],
+    up: 'Anoche cené en un restaurante y, aunque había mucha gente, el servicio fue muy rápido.' },
+  { id: 'weekend', re: /(fin de semana|sabado|domingo|fiesta|amigos|cine|descans)/,
+    react: 'Suena bien, todos necesitamos desconectar.',
+    qs: ['¿Qué hiciste el fin de semana pasado y qué tiempo hacía?', '¿Qué planes tienes para el próximo fin de semana? Espero que puedas descansar.', '¿Cuándo fue la última vez que organizaste algo con tus amigos y cómo salió?'],
+    up: 'El sábado pasado quedé con unos amigos y, aunque llovía, lo pasamos genial.' },
+  { id: 'other', re: /./,
+    react: 'Interesante, gracias por contármelo.',
+    qs: ['¿Por qué piensas así? Explícamelo con un ejemplo de tu vida.', '¿Qué pasó la última vez que te encontraste en una situación parecida?', '¿Qué opinas tú, y estarías de acuerdo si alguien pensara lo contrario?'],
+    up: 'Hace unos días me pasó algo curioso y, por eso, he cambiado de opinión.' },
+];
+function analyze(text) {
+  const n = norm(text);
+  const reps = [];
+  const errors = [];
+  for (const r of RULES) {
+    const m = r.re.exec(n);
+    if (!m) continue;
+    const orig = text.slice(m.index, m.index + m[0].length);
+    let right = r.fix(m, orig);
+    if (/^[A-ZÁÉÍÓÚÑ]/.test(orig) && /^[a-zñ]/.test(right)) right = right[0].toUpperCase() + right.slice(1);
+    errors.push({ wrong: orig, right, why: r.why(m) });
+    if (!r.noFix) reps.push({ i: m.index, len: m[0].length, t: right });
+  }
+  let corrected = text;
+  reps.sort((a, b) => b.i - a.i).forEach(x => { corrected = corrected.slice(0, x.i) + x.t + corrected.slice(x.i + x.len); });
+  const topic = TOPICS.find(t => t.re.test(n)) || TOPICS[TOPICS.length - 1];
+  const words = toks(n).length;
+  return { errors, corrected, topic, connector: CONN.test(n), past: hasPast(n), words, norm: n };
+}
+function feedbackFrom(a) {
+  let tip = '', better = '';
+  if (a.errors.length) {
+    better = a.corrected !== '' && a.errors.some(e => e.right !== '(Indefinido)') ? a.corrected : '';
+    tip = 'Lies den korrigierten Satz einmal laut vor. So prägt sich die richtige Form ein.';
+  } else if (a.words < 5) {
+    better = a.topic.up; tip = 'Antworte mit zwei bis drei Sätzen. Je mehr du sagst, desto mehr kann ich dir helfen.';
+  } else if (!a.connector) {
+    better = a.topic.up; tip = 'Verbinde deine Sätze mit einem Konnektor wie »sin embargo«, »aunque« oder »por eso«. Das hebt deinen Text auf B1-Niveau.';
+  } else if (!a.past) {
+    better = a.topic.up; tip = 'Erzähle auch etwas in der Vergangenheit. Nutze das Indefinido für Ereignisse und das Imperfecto für den Hintergrund.';
+  } else {
+    tip = 'Das klingt schon sehr nach B1. Weiter so!';
+  }
+  return { errors: a.errors, better, tip, ok: !a.errors.length };
+}
+function demoTutorReply(text, turn) {
+  const a = analyze(text);
+  const q = a.topic.qs[turn % a.topic.qs.length];
+  return { reply: a.topic.react + ' ' + q, feedback: feedbackFrom(a) };
+}
+
+// ───────────────────────── Rollenspiele ─────────────────────────
+const SCENARIOS = [
+  { id: 'hotel', title: 'Reklamation im Hotel', sub: 'Das Zimmer hat Mängel. Du willst eine Lösung.', who: 'Marta, Rezeption', hue: 232, letter: 'H',
+    open: 'Buenas tardes, recepción del Hotel Mirador, le habla Marta. ¿En qué puedo ayudarle?',
+    persona: 'Marta, recepcionista del Hotel Mirador. Es amable pero no ofrece soluciones hasta que el cliente explica bien el problema.',
+    goals: [
+      { de: 'Erkläre das Problem in der Vergangenheit', test: n => hasPast(n) && /(habitacion|ruido|ducha|agua|aire|wifi|cama|sucio|sucia|limpi|roto|ventana|tele|calefaccion|toalla|olor)/.test(n) },
+      { de: 'Sage klar, welche Lösung du möchtest', test: n => /(quiero|quisiera|me gustaria|necesito|exijo|espero|prefiero|pido)/.test(n) && /(cambi|otra habitacion|reembolso|devol|descuento|arregl|solucion|compens)/.test(n) },
+      { de: 'Reagiere höflich auf das Angebot und nenne eine Uhrzeit', test: n => /(gracias|vale|de acuerdo|perfecto|esta bien|muy bien)/.test(n) && /(hoy|manana|ahora|esta noche|tarde|a las|antes de|dentro de)/.test(n) },
+    ],
+    prompts: ['Lo siento mucho. ¿Podría explicarme qué pasó exactamente y desde cuándo ocurre?', 'Entiendo su molestia. ¿Qué solución le gustaría que le ofreciéramos?', 'Podemos ofrecerle otra habitación a partir de las seis y, si le parece bien, un descuento. ¿Le va bien?'],
+    closing: 'Perfecto, lo dejamos así. Muchas gracias por su paciencia.' },
+  { id: 'job', title: 'Vorstellungsgespräch', sub: 'Du bewirbst dich auf eine Stelle im Marketing.', who: 'Sr. Ortega, Personalleiter', hue: 150, letter: 'V',
+    open: 'Buenos días, gracias por venir. Cuénteme un poco sobre usted y su experiencia previa.',
+    persona: 'El señor Ortega, jefe de recursos humanos de una empresa de marketing. Es profesional y hace preguntas de seguimiento.',
+    goals: [
+      { de: 'Erzähle von deiner bisherigen Erfahrung (Vergangenheit)', test: n => hasPast(n) && /(trabaj|empres|experiencia|estudi|puesto|proyecto|anos)/.test(n) },
+      { de: 'Nenne eine Stärke mit einem Beispiel', test: n => /(mi punto fuerte|fortaleza|se me da|soy (muy )?(organizad|responsable|puntual|creativ|flexible)|habilidad|por ejemplo|trabajo en equipo)/.test(n) },
+      { de: 'Stelle eine Frage oder begründe, warum du passt', test: n => /(me gustaria saber|querria saber|quisiera saber|podria (decirme|explicarme)|por eso|por lo tanto|creo que encajo|me interesa)/.test(n) },
+    ],
+    prompts: ['¿Qué hacía en su último puesto y qué logró durante ese tiempo?', 'Muy bien. ¿Cuál diría que es su mayor fortaleza? Dígame un ejemplo concreto.', 'Interesante. ¿Por qué cree que es la persona adecuada para el puesto? ¿Tiene alguna pregunta para nosotros?'],
+    closing: 'Gracias, ha sido una conversación muy agradable. Nos pondremos en contacto con usted la próxima semana.' },
+  { id: 'doctor', title: 'Beim Arzt', sub: 'Du beschreibst deine Symptome genau.', who: 'Dra. Salazar, Hausärztin', hue: 340, letter: 'A',
+    open: 'Buenas tardes, pase y siéntese. ¿Qué le pasa?',
+    persona: 'La doctora Salazar, médica de familia. Hace preguntas concretas sobre síntomas, duración y causas posibles.',
+    goals: [
+      { de: 'Beschreibe Symptome und seit wann du sie hast', test: n => /(duele|dolor|fiebre|tos|mareo|nauseas|cansancio|garganta|cabeza|estomago|espalda)/.test(n) && /(desde|hace|llevo|empezo|empece|ayer|dias|semana)/.test(n) },
+      { de: 'Erkläre, was du vorher getan oder gegessen hast', test: n => hasPast(n) && /(comi|tome|cene|desayune|medicina|pastilla|trabaj|dormi|viaje|hice|me cai|estuve|probe)/.test(n) },
+      { de: 'Frage nach Behandlung oder Dauer', test: n => /(cuanto tiempo|cuando me|tengo que tomar|debo|puedo hacer|necesito (una )?receta|cuantos dias|cuando voy a|tratamiento)/.test(n) },
+    ],
+    prompts: ['Cuénteme: ¿qué síntomas tiene y desde cuándo los tiene?', 'Entiendo. ¿Qué hizo o qué comió antes de empezar a sentirse mal? ¿Tomó algo?', 'Vale, voy a examinarle. Puede hacerme cualquier pregunta sobre el tratamiento.'],
+    closing: 'Le receto un antiinflamatorio y reposo durante tres días. Si no mejora, vuelva a verme.' },
+  { id: 'flat', title: 'Wohnung mieten', sub: 'Du verhandelst die Bedingungen.', who: 'Sr. Beltrán, Vermieter', hue: 36, letter: 'W',
+    open: 'Hola, encantado. Este es el piso del que le hablé. Tiene dos habitaciones y está a diez minutos del metro. ¿Qué le parece?',
+    persona: 'El señor Beltrán, propietario de un piso en alquiler. Es abierto a negociar, pero quiere razones claras.',
+    goals: [
+      { de: 'Frage nach Miete, Nebenkosten oder Vertrag', test: n => /(alquiler|precio|cuanto cuesta|gastos|comunidad|fianza|contrato|incluido|incluye|facturas)/.test(n) },
+      { de: 'Verhandle eine Bedingung (Preis, Einzug, Haustier …)', test: n => /(podria|podriamos|estaria dispuesto|rebaj|bajar|descuento|mascota|perro|gato|amueblado|mas barato|negoci)/.test(n) },
+      { de: 'Begründe deinen Wunsch mit einem Konnektor', test: n => /(aunque|porque|ya que|sin embargo|por eso|a pesar de|puesto que)/.test(n) },
+    ],
+    prompts: ['¿Tiene alguna pregunta sobre las condiciones? Puedo explicarle el alquiler y los gastos.', 'El alquiler son novecientos euros al mes. ¿Hay alguna condición que quiera negociar?', 'Entiendo su propuesta. ¿Puede explicarme por qué es importante para usted?'],
+    closing: 'De acuerdo, creo que podemos llegar a un acuerdo. Le preparo el contrato esta semana.' },
+  { id: 'friends', title: 'Meinungsaustausch', sub: 'Unter Freunden über ein Stadtthema diskutieren.', who: 'Lucía, Freundin', hue: 190, letter: 'M',
+    open: '¡Hola! ¿Has visto las noticias? Dicen que van a prohibir los coches en el centro de la ciudad. ¿Tú qué opinas?',
+    persona: 'Lucía, una amiga de la misma edad. Es directa, le gusta debatir y cuenta anécdotas propias.',
+    goals: [
+      { de: 'Sage deine Meinung (en mi opinión, creo que …)', test: n => /(en mi opinion|creo que|pienso que|me parece que|desde mi punto de vista)/.test(n) },
+      { de: 'Stimme zu oder widersprich, mit Begründung', test: n => /(no estoy de acuerdo|estoy de acuerdo|tienes razon|no tienes razon|sin embargo|por otro lado|aunque)/.test(n) },
+      { de: 'Erzähle eine persönliche Erfahrung in der Vergangenheit', test: n => hasPast(n) && /(yo|mi|me|cuando|una vez|el ano pasado|el otro dia)/.test(n) },
+    ],
+    prompts: ['A mí me parece una locura. ¿Y tú, qué piensas realmente? Dime tu opinión.', 'Vaya, no lo había pensado así. ¿Estás de acuerdo conmigo o ves otra solución?', 'Cuéntame, ¿alguna vez tuviste algún problema con el tráfico o el transporte público? ¿Qué pasó?'],
+    closing: '¡Qué buena conversación! Nunca había hablado de esto con tanto detalle. Hablamos pronto.' },
+];
+function demoSceneReply(sc, text, done) {
+  const a = analyze(text);
+  const g = sc.goals.map((x, i) => !!done[i] || x.test(a.norm));
+  const idx = g.findIndex(x => !x);
+  return { reply: idx === -1 ? sc.closing : sc.prompts[idx], goals: g, feedback: feedbackFrom(a) };
+}
+
+// ───────────────────────── Übersetzer: Beispiele + Mini-Lexikon (Demo) ─────────────────────────
+// Wortzeile: [Oberfläche, Grundform, Wortart, Zeitform/Modus/Form, Rolle im Satz, Deutsch]
+const EXAMPLES = [
+  { es: 'Ayer fui al médico porque me dolía la cabeza.', de: 'Gestern ging ich zum Arzt, weil mir der Kopf wehtat.', words: [
+    ['Ayer', 'ayer', 'Adverb', '–', 'Zeitangabe', 'gestern'],
+    ['fui', 'ir', 'Verb', 'Pretérito Indefinido, 1. Pers. Sg.', 'Prädikat des Hauptsatzes', 'ich ging'],
+    ['al', 'a + el', 'Präposition + Artikel', 'm. Sg.', 'Richtungsangabe', 'zum'],
+    ['médico', 'médico', 'Nomen', 'm. Sg.', 'Ziel der Bewegung', 'Arzt'],
+    ['porque', 'porque', 'Konjunktion', '–', 'leitet den Nebensatz (Grund) ein', 'weil'],
+    ['me', 'yo', 'Personalpronomen', 'indirektes Objekt, 1. Pers. Sg.', 'Dativobjekt', 'mir'],
+    ['dolía', 'doler', 'Verb', 'Pretérito Imperfecto, 3. Pers. Sg.', 'Prädikat des Nebensatzes', 'tat weh'],
+    ['la', 'el', 'Artikel', 'f. Sg.', 'Begleiter von »cabeza«', 'die'],
+    ['cabeza', 'cabeza', 'Nomen', 'f. Sg.', 'Subjekt des Nebensatzes', 'Kopf'] ] },
+  { es: 'Aunque estaba cansado, decidí salir con mis amigos.', de: 'Obwohl ich müde war, beschloss ich, mit meinen Freunden auszugehen.', words: [
+    ['Aunque', 'aunque', 'Konjunktion', '–', 'leitet einen Konzessivsatz ein', 'obwohl'],
+    ['estaba', 'estar', 'Verb', 'Pretérito Imperfecto, 1./3. Pers. Sg.', 'Prädikat des Nebensatzes', 'war'],
+    ['cansado', 'cansado', 'Adjektiv', 'm. Sg.', 'Prädikativ (Zustand)', 'müde'],
+    ['decidí', 'decidir', 'Verb', 'Pretérito Indefinido, 1. Pers. Sg.', 'Prädikat des Hauptsatzes', 'ich beschloss'],
+    ['salir', 'salir', 'Verb', 'Infinitiv', 'Ergänzung zu »decidí«', 'ausgehen'],
+    ['con', 'con', 'Präposition', '–', 'Begleitung', 'mit'],
+    ['mis', 'mi', 'Possessivbegleiter', 'Pl.', 'Begleiter von »amigos«', 'meine'],
+    ['amigos', 'amigo', 'Nomen', 'm. Pl.', 'Objekt der Präposition', 'Freunde'] ] },
+  { es: 'Espero que puedas venir a mi fiesta el sábado.', de: 'Ich hoffe, dass du am Samstag zu meiner Party kommen kannst.', words: [
+    ['Espero', 'esperar', 'Verb', 'Presente de Indicativo, 1. Pers. Sg.', 'Prädikat des Hauptsatzes', 'ich hoffe'],
+    ['que', 'que', 'Konjunktion', '–', 'leitet den Nebensatz ein', 'dass'],
+    ['puedas', 'poder', 'Verb', 'Presente de Subjuntivo, 2. Pers. Sg.', 'Prädikat des Nebensatzes (Wunsch → Subjuntivo)', 'du kannst'],
+    ['venir', 'venir', 'Verb', 'Infinitiv', 'Ergänzung zu »puedas«', 'kommen'],
+    ['a', 'a', 'Präposition', '–', 'Richtungsangabe', 'zu'],
+    ['mi', 'mi', 'Possessivbegleiter', 'Sg.', 'Begleiter von »fiesta«', 'meine'],
+    ['fiesta', 'fiesta', 'Nomen', 'f. Sg.', 'Ziel', 'Party'],
+    ['el', 'el', 'Artikel', 'm. Sg.', 'Begleiter von »sábado«', 'am'],
+    ['sábado', 'sábado', 'Nomen', 'm. Sg.', 'Zeitangabe', 'Samstag'] ] },
+  { es: 'Cuando era niño, mi familia viajaba mucho a la costa.', de: 'Als ich ein Kind war, reiste meine Familie oft an die Küste.', words: [
+    ['Cuando', 'cuando', 'Konjunktion', '–', 'leitet den Temporalsatz ein', 'als, wenn'],
+    ['era', 'ser', 'Verb', 'Pretérito Imperfecto, 1. Pers. Sg.', 'Prädikat des Nebensatzes', 'ich war'],
+    ['niño', 'niño', 'Nomen', 'm. Sg.', 'Prädikatsnomen', 'Kind'],
+    ['mi', 'mi', 'Possessivbegleiter', 'Sg.', 'Begleiter von »familia«', 'meine'],
+    ['familia', 'familia', 'Nomen', 'f. Sg.', 'Subjekt des Hauptsatzes', 'Familie'],
+    ['viajaba', 'viajar', 'Verb', 'Pretérito Imperfecto, 3. Pers. Sg.', 'Prädikat des Hauptsatzes (Gewohnheit)', 'reiste'],
+    ['mucho', 'mucho', 'Adverb', '–', 'Häufigkeit', 'viel, oft'],
+    ['a', 'a', 'Präposition', '–', 'Richtungsangabe', 'an, nach'],
+    ['la', 'el', 'Artikel', 'f. Sg.', 'Begleiter von »costa«', 'die'],
+    ['costa', 'costa', 'Nomen', 'f. Sg.', 'Ziel', 'Küste'] ] },
+  { es: 'No me di cuenta de que habían cambiado el horario.', de: 'Ich habe nicht bemerkt, dass sie den Fahrplan geändert hatten.', words: [
+    ['No', 'no', 'Adverb', 'Verneinung', 'verneint das Prädikat', 'nicht'],
+    ['me', 'yo', 'Reflexivpronomen', '1. Pers. Sg.', 'gehört zu »darse cuenta«', 'mich'],
+    ['di', 'dar', 'Verb', 'Pretérito Indefinido, 1. Pers. Sg.', 'Prädikat des Hauptsatzes', 'ich gab'],
+    ['cuenta', 'cuenta', 'Nomen', 'f. Sg.', 'Teil der Wendung »darse cuenta de«', 'Rechnung, Bewusstsein'],
+    ['de', 'de', 'Präposition', '–', 'Teil der Wendung', 'von'],
+    ['que', 'que', 'Konjunktion', '–', 'leitet den Nebensatz ein', 'dass'],
+    ['habían', 'haber', 'Hilfsverb', 'Pretérito Pluscuamperfecto, 3. Pers. Pl.', 'Hilfsverb im Nebensatz (Vorvergangenheit)', 'sie hatten'],
+    ['cambiado', 'cambiar', 'Verb', 'Partizip Perfekt', 'Vollverb im Nebensatz', 'geändert'],
+    ['el', 'el', 'Artikel', 'm. Sg.', 'Begleiter von »horario«', 'den'],
+    ['horario', 'horario', 'Nomen', 'm. Sg.', 'Akkusativobjekt', 'Fahrplan, Zeitplan'] ] },
+  { es: 'Si tuviera más tiempo, aprendería otro idioma.', de: 'Wenn ich mehr Zeit hätte, würde ich eine andere Sprache lernen.', words: [
+    ['Si', 'si', 'Konjunktion', '–', 'leitet den Konditionalsatz ein', 'wenn, falls'],
+    ['tuviera', 'tener', 'Verb', 'Pretérito Imperfecto de Subjuntivo, 1./3. Pers. Sg.', 'Prädikat des Bedingungssatzes (irreal)', 'ich hätte'],
+    ['más', 'más', 'Adverb', '–', 'Mengenangabe', 'mehr'],
+    ['tiempo', 'tiempo', 'Nomen', 'm. Sg.', 'Akkusativobjekt', 'Zeit'],
+    ['aprendería', 'aprender', 'Verb', 'Condicional simple, 1./3. Pers. Sg.', 'Prädikat des Hauptsatzes', 'ich würde lernen'],
+    ['otro', 'otro', 'Indefinitbegleiter', 'm. Sg.', 'Begleiter von »idioma«', 'ein anderer'],
+    ['idioma', 'idioma', 'Nomen', 'm. Sg.', 'Akkusativobjekt', 'Sprache'] ] },
+  { es: 'Me gustaría reservar una habitación para dos noches.', de: 'Ich würde gern ein Zimmer für zwei Nächte reservieren.', words: [
+    ['Me', 'yo', 'Personalpronomen', 'indirektes Objekt, 1. Pers. Sg.', 'Dativobjekt', 'mir'],
+    ['gustaría', 'gustar', 'Verb', 'Condicional simple, 3. Pers. Sg.', 'Prädikat (höfliche Bitte)', 'würde gefallen'],
+    ['reservar', 'reservar', 'Verb', 'Infinitiv', 'Subjekt des Satzes (das, was gefallen würde)', 'reservieren'],
+    ['una', 'un', 'Artikel', 'f. Sg.', 'Begleiter von »habitación«', 'ein'],
+    ['habitación', 'habitación', 'Nomen', 'f. Sg.', 'Akkusativobjekt', 'Zimmer'],
+    ['para', 'para', 'Präposition', '–', 'Zweck oder Dauer', 'für'],
+    ['dos', 'dos', 'Zahlwort', '–', 'Mengenangabe', 'zwei'],
+    ['noches', 'noche', 'Nomen', 'f. Pl.', 'Objekt der Präposition', 'Nächte'] ] },
+  { es: 'Lo siento, perdí el tren y llegué tarde.', de: 'Tut mir leid, ich habe den Zug verpasst und kam zu spät.', words: [
+    ['Lo', 'lo', 'Pronomen', 'Akkusativ, Neutrum', 'Objekt von »siento«', 'es'],
+    ['siento', 'sentir', 'Verb', 'Presente de Indicativo, 1. Pers. Sg.', 'Prädikat des ersten Satzes', 'ich bedauere'],
+    ['perdí', 'perder', 'Verb', 'Pretérito Indefinido, 1. Pers. Sg.', 'Prädikat (erstes Ereignis)', 'ich verpasste'],
+    ['el', 'el', 'Artikel', 'm. Sg.', 'Begleiter von »tren«', 'den'],
+    ['tren', 'tren', 'Nomen', 'm. Sg.', 'Akkusativobjekt', 'Zug'],
+    ['y', 'y', 'Konjunktion', '–', 'verbindet zwei Prädikate', 'und'],
+    ['llegué', 'llegar', 'Verb', 'Pretérito Indefinido, 1. Pers. Sg.', 'Prädikat (zweites Ereignis)', 'ich kam an'],
+    ['tarde', 'tarde', 'Adverb', '–', 'Zeitangabe', 'spät'] ] },
+];
+const EXTRA = [
+  ['yo', 'yo', 'Personalpronomen', '1. Pers. Sg.', 'Subjekt', 'ich'], ['tú', 'tú', 'Personalpronomen', '2. Pers. Sg.', 'Subjekt', 'du'],
+  ['él', 'él', 'Personalpronomen', '3. Pers. Sg.', 'Subjekt', 'er'], ['ella', 'ella', 'Personalpronomen', '3. Pers. Sg.', 'Subjekt', 'sie'],
+  ['nosotros', 'nosotros', 'Personalpronomen', '1. Pers. Pl.', 'Subjekt', 'wir'], ['ellos', 'ellos', 'Personalpronomen', '3. Pers. Pl.', 'Subjekt', 'sie (Pl.)'],
+  ['la', 'el', 'Artikel', 'f. Sg.', 'Begleiter', 'die'], ['los', 'el', 'Artikel', 'm. Pl.', 'Begleiter', 'die'], ['las', 'el', 'Artikel', 'f. Pl.', 'Begleiter', 'die'], ['un', 'un', 'Artikel', 'm. Sg.', 'Begleiter', 'ein'],
+  ['de', 'de', 'Präposition', '–', 'Zugehörigkeit oder Herkunft', 'von, aus'], ['en', 'en', 'Präposition', '–', 'Ort oder Zeit', 'in, an, auf'],
+  ['y', 'y', 'Konjunktion', '–', 'Verbindung', 'und'], ['o', 'o', 'Konjunktion', '–', 'Alternative', 'oder'], ['pero', 'pero', 'Konjunktion', '–', 'Gegensatz', 'aber'],
+  ['es', 'ser', 'Verb', 'Presente de Indicativo, 3. Pers. Sg.', 'Prädikat', 'ist'], ['soy', 'ser', 'Verb', 'Presente de Indicativo, 1. Pers. Sg.', 'Prädikat', 'ich bin'],
+  ['está', 'estar', 'Verb', 'Presente de Indicativo, 3. Pers. Sg.', 'Prädikat', 'ist (Zustand, Ort)'], ['estoy', 'estar', 'Verb', 'Presente de Indicativo, 1. Pers. Sg.', 'Prädikat', 'ich bin (Zustand, Ort)'],
+  ['tengo', 'tener', 'Verb', 'Presente de Indicativo, 1. Pers. Sg.', 'Prädikat', 'ich habe'], ['tiene', 'tener', 'Verb', 'Presente de Indicativo, 3. Pers. Sg.', 'Prädikat', 'hat'],
+  ['voy', 'ir', 'Verb', 'Presente de Indicativo, 1. Pers. Sg.', 'Prädikat', 'ich gehe'], ['va', 'ir', 'Verb', 'Presente de Indicativo, 3. Pers. Sg.', 'Prädikat', 'geht'],
+  ['quiero', 'querer', 'Verb', 'Presente de Indicativo, 1. Pers. Sg.', 'Prädikat', 'ich möchte'], ['puedo', 'poder', 'Verb', 'Presente de Indicativo, 1. Pers. Sg.', 'Prädikat', 'ich kann'],
+  ['hay', 'haber', 'Verb', 'Presente de Indicativo (unpersönlich)', 'Prädikat', 'es gibt'], ['muy', 'muy', 'Adverb', '–', 'verstärkt Adjektive und Adverbien', 'sehr'],
+  ['mi', 'mi', 'Possessivbegleiter', 'Sg.', 'Begleiter', 'mein(e)'], ['tu', 'tu', 'Possessivbegleiter', 'Sg.', 'Begleiter', 'dein(e)'], ['su', 'su', 'Possessivbegleiter', 'Sg.', 'Begleiter', 'sein(e), ihr(e)'],
+  ['no', 'no', 'Adverb', 'Verneinung', 'verneint das Prädikat', 'nicht, nein'], ['sí', 'sí', 'Adverb', 'Bejahung', 'Antwortpartikel', 'ja'], ['hoy', 'hoy', 'Adverb', '–', 'Zeitangabe', 'heute'], ['mañana', 'mañana', 'Adverb', '–', 'Zeitangabe', 'morgen'],
+  ['casa', 'casa', 'Nomen', 'f. Sg.', 'Objekt oder Ortsangabe', 'Haus'], ['trabajo', 'trabajo', 'Nomen', 'm. Sg.', 'Objekt', 'Arbeit'], ['día', 'día', 'Nomen', 'm. Sg.', 'Zeitangabe', 'Tag'],
+  ['bien', 'bien', 'Adverb', '–', 'Art und Weise', 'gut'], ['qué', 'qué', 'Fragewort', '–', 'Frage', 'was, welche(r)'], ['cómo', 'cómo', 'Fragewort', '–', 'Frage', 'wie'],
+];
+const LEX = {};
+const addLex = r => { const k = norm(r[0]); if (!LEX[k]) LEX[k] = r; };
+EXAMPLES.forEach(e => e.words.forEach(addLex));
+EXTRA.forEach(addLex);
+VOCAB.forEach(v => { if (!v.es.includes(' ') && !v.es.startsWith('¡')) addLex([v.es.replace(/^(el|la) /, ''), v.es, 'Vokabel', '–', 'siehe Vokabeltrainer', v.de]); });
+const DE_STOP = new Set(['ich', 'du', 'und', 'der', 'die', 'das', 'ist', 'nicht', 'ein', 'eine', 'mit', 'zu', 'wir', 'sie', 'mir', 'mich', 'auch', 'aber', 'wenn', 'dass', 'weil', 'habe', 'hatte', 'war', 'gestern', 'heute', 'morgen', 'zum', 'den', 'dem', 'meine', 'meinen']);
+const plain = s => norm(s).replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+function demoTranslate(input) {
+  const q = plain(input);
+  for (const ex of EXAMPLES) {
+    if (plain(ex.es) === q) return { dir: 'es-de', es: ex.es, de: ex.de, words: ex.words, note: '' };
+    if (plain(ex.de) === q) return { dir: 'de-es', es: ex.es, de: ex.de, words: ex.words, note: '' };
+  }
+  const parts = input.trim().split(/\s+/).filter(Boolean);
+  const keys = parts.map(p => norm(p).replace(/[^a-z]/g, ''));
+  const deHits = keys.filter(k => DE_STOP.has(k)).length;
+  const esHits = keys.filter(k => LEX[k]).length;
+  if (deHits > esHits) return { dir: 'de-es', es: '', de: input.trim(), words: [], note: 'Im Demo-Modus übersetze ich nur die Beispielsätze von Deutsch nach Spanisch. Für beliebige Sätze trägst du in den Einstellungen deinen Claude-API-Key ein.' };
+  const words = parts.map((p, i) => LEX[keys[i]] || [p.replace(/[.,;:!?¡¿"]/g, ''), '?', 'unbekannt', '–', 'steht nicht im Demo-Wörterbuch', '…']);
+  const approx = words.map(w => w[5]).join(' ');
+  return { dir: 'es-de', es: input.trim(), de: approx, words, note: 'Demo-Modus: Das ist eine Wort-für-Wort-Näherung aus dem Mini-Wörterbuch. Eine vollständige, natürliche Übersetzung liefert die Claude-API.' };
+}
+// ───────────────────────── Lernstand übertragen (ohne API-Key) ─────────────────────────
+function exportState(st) {
+  const data = { v: 1, srs: st.srs || {}, goals: st.goals || {}, days: (st.stats && st.stats.days) || {} };
+  return 'HB1:' + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+}
+function importState(st, text) {
+  try {
+    const t = (text || '').trim().replace(/\s+/g, '');
+    if (!t.startsWith('HB1:')) return { ok: false };
+    const d = JSON.parse(decodeURIComponent(escape(atob(t.slice(4)))));
+    if (!d || d.v !== 1 || typeof d.srs !== 'object') return { ok: false };
+    const srs = { ...st.srs };
+    let merged = 0;
+    Object.keys(d.srs).forEach(id => { const a = srs[id], b = d.srs[id]; if (!b || typeof b.due !== 'number') return; if (!a || (b.reps || 0) > (a.reps || 0)) { srs[id] = b; merged++; } });
+    const goals = { ...st.goals };
+    Object.keys(d.goals || {}).forEach(id => { const a = goals[id] || [false, false, false], b = d.goals[id] || []; goals[id] = [0, 1, 2].map(i => !!a[i] || !!b[i]); });
+    const days = { ...((st.stats && st.stats.days) || {}) };
+    Object.keys(d.days || {}).forEach(k => { days[k] = Math.max(days[k] || 0, d.days[k] || 0); });
+    return { ok: true, merged, store: { ...st, srs, goals, stats: { ...st.stats, days } } };
+  } catch (e) { return { ok: false }; }
+}
+/*PURE-END*/
+
+// ───────────────────────── React-Teil ─────────────────────────
+(function () {
+  'use strict';
+  const { useState, useEffect, useRef, useCallback, useContext, createContext } = React;
+  const h = (t, p, ...c) => { if (p && p.class !== undefined) { p = Object.assign({}, p, { className: p.class }); delete p.class; } return React.createElement(t, p, ...c); };
+  const html = htm.bind(h);
+
+  const ICONS = {
+    chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+    layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    lang: '<path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>',
+    sliders: '<path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/>',
+    mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
+    up: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+    volume: '<path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6a1.4 1.4 0 0 1-1 .4H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5Z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.8"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>', x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    down: '<path d="m6 9 6 6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>', left: '<path d="m15 18-6-6 6-6"/>',
+    sparkle: '<path d="M9.9 15.5A2 2 0 0 0 8.5 14.1l-6.1-1.6a.5.5 0 0 1 0-1l6.1-1.6A2 2 0 0 0 9.9 8.5l1.6-6.1a.5.5 0 0 1 1 0l1.6 6.1a2 2 0 0 0 1.4 1.4l6.1 1.6a.5.5 0 0 1 0 1l-6.1 1.6a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0Z"/>',
+    redo: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+    circle: '<circle cx="12" cy="12" r="10"/>', ccheck: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
+  };
+  const Icon = ({ n, s = 22, sw = 2 }) => html`<svg width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth=${sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: ICONS[n] }} />`;
+
+  // ───── Speicher ─────
+  const KEY = 'holab1.v1';
+  const DEFAULTS = { settings: { apiKey: '', model: 'claude-sonnet-5-5', mode: 'auto', autoSpeak: true, rate: 0.95 }, srs: {}, goals: {}, tutor: [], stats: { days: {} } };
+  function load() {
+    try { const r = localStorage.getItem(KEY); if (r) { const o = JSON.parse(r); return { ...DEFAULTS, ...o, settings: { ...DEFAULTS.settings, ...(o.settings || {}) }, stats: { days: {}, ...(o.stats || {}) } }; } } catch (e) {}
+    return DEFAULTS;
+  }
+  const today = () => new Date().toISOString().slice(0, 10);
+  const Ctx = createContext(null);
+  const useCtx = () => useContext(Ctx);
+  const isLive = s => !!s.apiKey && s.mode !== 'demo';
+
+  // ───── Sprache ─────
+  function speak(text, rate) {
+    try {
+      const u = new SpeechSynthesisUtterance(text.replace(/[¡¿]/g, ''));
+      u.lang = 'es-ES'; u.rate = rate || 0.95;
+      const v = speechSynthesis.getVoices().find(x => x.lang && x.lang.toLowerCase().startsWith('es'));
+      if (v) u.voice = v;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function useMic(onText, notify) {
+    const [on, setOn] = useState(false);
+    const ref = useRef(null);
+    const toggle = () => {
+      if (on) { ref.current && ref.current.stop(); return; }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { notify('Spracherkennung wird hier nicht unterstützt. Nutze das Textfeld.'); return; }
+      try {
+        const r = new SR(); r.lang = 'es-ES'; r.interimResults = true; r.continuous = false;
+        r.onresult = e => { let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; onText(t, e.results[e.results.length - 1].isFinal); };
+        r.onerror = e => { setOn(false); notify(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Kein Mikrofonzugriff. Nutze das Textfeld.' : 'Spracherkennung hat nicht geklappt. Nutze das Textfeld.'); };
+        r.onend = () => setOn(false);
+        ref.current = r; r.start(); setOn(true);
+      } catch (e) { notify('Mikrofon nicht verfügbar. Nutze das Textfeld.'); }
+    };
+    return { on, toggle };
+  }
+
+  // ───── Claude-API ─────
+  async function claude(settings, system, messages, maxTokens) {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model: settings.model, max_tokens: maxTokens || 1200, system, messages }),
+    });
+    if (!r.ok) throw new Error('API ' + r.status);
+    const j = await r.json();
+    return j.content.map(c => c.text || '').join('');
+  }
+  const parseJSON = t => JSON.parse(t.match(/\{[\s\S]*\}/)[0]);
+  const FB_SPEC = '"feedback":{"errors":[{"wrong":"Textstelle des Lernenden","right":"korrekte Form","why":"kurze Erklärung auf Deutsch"}],"better":"eine idiomatische B1-Formulierung dessen, was der Lernende sagen wollte (Spanisch)","tip":"ein kurzer Tipp auf Deutsch"}';
+  const CHECK_RULES = 'Der Lernende ist deutschsprachig, Niveau B1. Fehlende Akzente und Satzzeichen zählen nicht als Fehler. Bewerte nur Grammatik, Zeitformen, ser/estar, Genus, Präpositionen und Wortwahl. Ohne Fehler: "errors":[].';
+  const toApi = msgs => msgs.map(m => ({ role: m.role, content: m.text }));
+  async function liveTutor(settings, msgs) {
+    const sys = 'Eres un tutor de español para un estudiante alemán de nivel B1. Habla con naturalidad y fluidez (usa pretérito indefinido, imperfecto, subjuntivo básico y conectores como sin embargo, aunque, por eso), en 2 a 4 frases, y termina SIEMPRE con una pregunta abierta. ' + CHECK_RULES + ' Responde SOLO con JSON válido de esta forma: {"reply":"respuesta en español",' + FB_SPEC + '}';
+    const first = msgs.findIndex(m => m.role === 'user');
+    return parseJSON(await claude(settings, sys, toApi(msgs.slice(first)), 1200));
+  }
+  async function liveScene(settings, sc, msgs) {
+    const sys = 'Juegas un rol en un juego de rol de español para un estudiante alemán de nivel B1. Tu personaje: ' + sc.persona + ' Habla en español natural, en 1 a 3 frases, y añade una pequeña complicación realista. Objetivos del estudiante: ' + sc.goals.map((g, i) => (i + 1) + ') ' + g.de).join('; ') + '. ' + CHECK_RULES + ' Responde SOLO con JSON válido: {"reply":"tu réplica en español","goals":[true|false,true|false,true|false] (objetivo cumplido hasta ahora),' + FB_SPEC + '}';
+    const first = msgs.findIndex(m => m.role === 'user');
+    return parseJSON(await claude(settings, sys, toApi(msgs.slice(first)), 1200));
+  }
+  async function liveTranslate(settings, text) {
+    const sys = 'Du bist Übersetzer und Grammatik-Analyst für Lernende (Deutsch, Spanisch B1). Erkenne die Sprache des Textes und übersetze natürlich ins Gegenteil. Analysiere Wort für Wort den SPANISCHEN Satz. Antworte NUR mit gültigem JSON: {"dir":"es-de" oder "de-es","es":"spanischer Satz","de":"deutscher Satz","words":[["Wort wie im Satz","Grundform (Infinitiv/Singular)","Wortart","genaue Zeitform/Modus/Person oder Genus/Numerus","Rolle im Satz auf Deutsch","deutsche Bedeutung"]]}';
+    return parseJSON(await claude(settings, sys, [{ role: 'user', content: text }], 2000));
+  }
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  // ───── Kleine Bausteine ─────
+  function Header({ title, eyebrow, right }) {
+    const { store, openSettings } = useCtx();
+    const live = isLive(store.settings);
+    return html`<header class="head">
+      <div style=${{ minWidth: 0 }}>
+        <div class="row" style=${{ gap: 8, marginBottom: 4 }}><span class="eyebrow">${eyebrow}</span><span class=${'pill ' + (live ? 'live' : '')}>${live ? 'Claude live' : 'Demo-Modus'}</span></div>
+        <h1 class="display">${title}</h1>
+      </div>
+      <div class="row">${right}<button class="round" onClick=${openSettings} aria-label="Einstellungen"><${Icon} n="sliders" s=${20} /></button></div>
+    </header>`;
+  }
+  function FeedbackCard({ f }) {
+    const errs = Array.isArray(f.errors) ? f.errors : [];
+    const n = errs.length;
+    const ok = n === 0;
+    return html`<details class=${'fb ' + (ok ? 'ok' : '')}>
+      <summary><${Icon} n=${ok ? 'ccheck' : 'sparkle'} s=${18} /><span style=${{ flex: 1 }}>${ok ? 'Feedback: keine Fehler gefunden' : 'Feedback: ' + n + (n === 1 ? ' Hinweis' : ' Hinweise')}</span><${Icon} n="down" s=${16} /></summary>
+      <div class="in">
+        ${errs.map((e, i) => html`<div key=${i}><div><s>${e.wrong}</s> → <b class="r">${e.right}</b></div><div class="muted" style=${{ marginTop: 2 }}>${e.why}</div></div>`)}
+        ${f.better ? html`<div><div class="eyebrow" style=${{ marginBottom: 2 }}>${ok ? 'Idee für B1' : 'So klingt es idiomatisch'}</div><div style=${{ fontWeight: 500 }}>${f.better}</div></div>` : null}
+        ${f.tip ? html`<div class="muted">${f.tip}</div>` : null}
+      </div>
+    </details>`;
+  }
+  function ChatPane({ msgs, busy, onSend, placeholder }) {
+    const { store, notify } = useCtx();
+    const [val, setVal] = useState('');
+    const listRef = useRef(null);
+    const submitRef = useRef();
+    useEffect(() => { const el = listRef.current; if (el) el.scrollTop = el.scrollHeight; }, [msgs.length, busy]);
+    const submit = t => { const x = (t == null ? val : t).trim(); if (!x || busy) return; setVal(''); onSend(x); };
+    submitRef.current = submit;
+    const mic = useMic((t, fin) => { setVal(t); if (fin) setTimeout(() => submitRef.current(t), 200); }, notify);
+    return html`<div class="col">
+      <div class="msgs" ref=${listRef}>
+        ${msgs.map((m, i) => m.role === 'user'
+          ? html`<div class="row-u" key=${i}><div class="bub-u">${m.text}</div></div>`
+          : html`<div class="row-a" key=${i}>
+              <div class="bub-a"><span>${m.text}</span><button class="icon-btn" onClick=${() => speak(m.text, store.settings.rate)} aria-label="Vorlesen"><${Icon} n="volume" s=${17} /></button></div>
+              ${m.feedback ? html`<${FeedbackCard} f=${m.feedback} />` : null}
+            </div>`)}
+        ${busy ? html`<div class="row-a"><div class="bub-a"><span class="dots"><span></span><span></span><span></span></span></div></div>` : null}
+      </div>
+      <div class="composer">
+        <button class=${'icon-btn ' + (mic.on ? 'rec' : '')} style=${{ width: 46, height: 46 }} onClick=${mic.toggle} aria-label=${mic.on ? 'Aufnahme beenden' : 'Sprechen'}><${Icon} n=${mic.on ? 'stop' : 'mic'} s=${22} /></button>
+        <textarea id="chat-input" rows="1" value=${val} placeholder=${placeholder} onChange=${e => setVal(e.target.value)} onInput=${e => setVal(e.target.value)}
+          onKeyDown=${e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } }}></textarea>
+        <button class="btn" onClick=${() => submit()} disabled=${busy || !val.trim()} aria-label="Senden"><${Icon} n="up" s=${22} sw=${2.5} /></button>
+      </div>
+    </div>`;
+  }
+
+  // ───── 1. Tutor ─────
+  const GREETING = { role: 'assistant', text: '¡Hola! Me alegro de verte. Vamos a practicar un poco: ¿qué hiciste el fin de semana pasado y qué tiempo hacía?' };
+  function Tutor() {
+    const { store, setStore, notify } = useCtx();
+    const [busy, setBusy] = useState(false);
+    const msgs = store.tutor.length ? store.tutor : [GREETING];
+    const send = async text => {
+      const base = msgs.concat([{ role: 'user', text }]);
+      setStore(s => ({ ...s, tutor: base }));
+      setBusy(true);
+      let r;
+      try {
+        if (isLive(store.settings)) r = await liveTutor(store.settings, base);
+        else { await wait(650); r = demoTutorReply(text, base.filter(m => m.role === 'assistant').length); }
+      } catch (e) {
+        notify('Claude-API nicht erreichbar. Der Demo-Modus antwortet stattdessen.');
+        r = demoTutorReply(text, base.filter(m => m.role === 'assistant').length);
+      }
+      const m = { role: 'assistant', text: r.reply, feedback: r.feedback };
+      setStore(s => ({ ...s, tutor: base.concat([m]).slice(-40) }));
+      setBusy(false);
+      if (store.settings.autoSpeak) speak(r.reply, store.settings.rate);
+    };
+    const reset = html`<button class="round" onClick=${() => setStore(s => ({ ...s, tutor: [] }))} aria-label="Neues Gespräch"><${Icon} n="redo" s=${19} /></button>`;
+    return html`<div class="col"><${Header} eyebrow="Sprechen · B1" title="Tutor" right=${reset} /><${ChatPane} msgs=${msgs} busy=${busy} onSend=${send} placeholder="Escribe o habla en español …" /></div>`;
+  }
+
+  // ───── 2. Vokabeln ─────
+  function CatChips({ cat, setCat }) {
+    return html`<div class="chips">
+      <button class=${'chip ' + (cat === 'all' ? 'on' : '')} onClick=${() => setCat('all')}>Alle (${VOCAB.length})</button>
+      ${CATS.map(c => html`<button key=${c.id} class=${'chip ' + (cat === c.id ? 'on' : '')} onClick=${() => setCat(c.id)}>${c.name}</button>`)}
+    </div>`;
+  }
+  function bump(s) { const d = today(); return { ...s, stats: { ...s.stats, days: { ...s.stats.days, [d]: ((s.stats.days || {})[d] || 0) + 1 } } }; }
+  function Learn({ cat }) {
+    const { store, setStore } = useCtx();
+    const pool = VOCAB.filter(v => cat === 'all' || v.cat === cat);
+    const [queue, setQueue] = useState(() => buildQueue(pool, store.srs));
+    const [flip, setFlip] = useState(false);
+    const [done, setDone] = useState(0);
+    const [total, setTotal] = useState(queue.length);
+    const touch = useRef({ x: 0, swiped: false });
+    useEffect(() => { const q = buildQueue(pool, store.srs); setQueue(q); setTotal(q.length); setFlip(false); setDone(0); }, [cat]);
+    const restart = () => { const q = buildQueue(pool, store.srs); setQueue(q); setTotal(q.length); setDone(0); setFlip(false); };
+    const v = VOCAB.find(x => x.id === queue[0]);
+    if (!v) {
+      const next = pool.map(x => store.srs[x.id]).filter(Boolean).sort((a, b) => a.due - b.due)[0];
+      return html`<div class="card" style=${{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center', padding: 28 }}>
+        <div class="tile" style=${{ background: 'var(--good)' }}><${Icon} n="check" s=${26} sw=${3} /></div>
+        <h2 class="display" style=${{ fontSize: 22 }}>Stapel geschafft</h2>
+        <p class="muted">${done ? 'Du hast ' + done + ' Karten bewertet.' : 'Gerade ist nichts fällig.'} ${next ? 'Die nächste Karte ist in ' + Math.max(1, Math.round((next.due - Date.now()) / 3600000)) + ' Std. fällig.' : ''}</p>
+        <button class="btn soft" onClick=${restart}>Noch einmal prüfen</button></div>`;
+    }
+    const cur = store.srs[v.id];
+    const rate = r => {
+      const nx = schedule(cur, r);
+      setStore(s => bump({ ...s, srs: { ...s.srs, [v.id]: nx } }));
+      setQueue(q => { const rest = q.slice(1); return r === 'again' ? rest.concat([q[0]]) : rest; });
+      setFlip(false); setDone(d => d + 1);
+    };
+    const catName = CATS.find(c => c.id === v.cat).name;
+    return html`<div style=${{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div class="row"><div class="prog" style=${{ flex: 1 }}><i style=${{ width: (total ? Math.min(100, (done / (done + queue.length)) * 100) : 0) + '%' }}></i></div><span class="muted" style=${{ fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>${queue.length} offen</span></div>
+      <div class=${'flip ' + (flip ? 'on' : '')} role="button" tabIndex="0" aria-label="Karte umdrehen"
+        onTouchStart=${e => { touch.current = { x: e.touches[0].clientX, swiped: false }; }}
+        onTouchEnd=${e => { const dx = e.changedTouches[0].clientX - touch.current.x; if (Math.abs(dx) > 50) { touch.current.swiped = true; setFlip(f => !f); } }}
+        onClick=${() => { if (touch.current.swiped) { touch.current.swiped = false; return; } setFlip(f => !f); }}
+        onKeyDown=${e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setFlip(f => !f); } }}>
+        <div class="flip-in">
+          <div class="face">
+            <span class="eyebrow">${catName}</span>
+            <div class="display" style=${{ fontSize: 32, lineHeight: 1.15, overflowWrap: 'anywhere' }}>${v.es}</div>
+            <button class="icon-btn" style=${{ width: 48, height: 48 }} onClick=${e => { e.stopPropagation(); speak(v.es, store.settings.rate); }} aria-label="Anhören"><${Icon} n="volume" s=${22} /></button>
+            <span class="muted" style=${{ fontSize: 12 }}>Tippen oder wischen zum Umdrehen</span>
+          </div>
+          <div class="face back">
+            <div class="display" style=${{ fontSize: 26, lineHeight: 1.2 }}>${v.de}</div>
+            <div style=${{ fontWeight: 500 }}>${v.ex}</div>
+            <div class="muted" style=${{ fontSize: 13.5 }}>${v.exde}</div>
+            <button class="icon-btn" onClick=${e => { e.stopPropagation(); speak(v.ex, store.settings.rate); }} aria-label="Satz anhören"><${Icon} n="volume" s=${19} /></button>
+          </div>
+        </div>
+      </div>
+      ${flip
+        ? html`<div class="rate">
+            <button style=${{ background: 'var(--bad-soft)', color: 'var(--bad)' }} onClick=${() => rate('again')}>Nochmal<small>${previewLabel(cur, 'again')}</small></button>
+            <button style=${{ background: 'var(--warn-soft)', color: 'var(--fg)' }} onClick=${() => rate('hard')}>Schwer<small>${previewLabel(cur, 'hard')}</small></button>
+            <button style=${{ background: 'var(--soft)', color: 'var(--accent)' }} onClick=${() => rate('good')}>Gut<small>${previewLabel(cur, 'good')}</small></button>
+            <button style=${{ background: 'var(--good-soft)', color: 'var(--good)' }} onClick=${() => rate('easy')}>Einfach<small>${previewLabel(cur, 'easy')}</small></button>
+          </div>`
+        : html`<button class="btn" onClick=${() => setFlip(true)}>Antwort zeigen</button>`}
+    </div>`;
+  }
+  function makeQuiz(pool, mode) {
+    const qs = shuffle(pool).slice(0, 10);
+    const types = ['cloze', 'mc', 'type'];
+    return qs.map((v, i) => {
+      const type = mode === 'mix' ? types[i % 3] : mode;
+      const q = { v, type };
+      if (type === 'mc') q.opts = shuffle([v.de].concat(shuffle(VOCAB.filter(x => x.id !== v.id && x.de !== v.de)).slice(0, 3).map(x => x.de)));
+      return q;
+    });
+  }
+  function Quiz({ cat }) {
+    const { store, setStore } = useCtx();
+    const pool = VOCAB.filter(v => cat === 'all' || v.cat === cat);
+    const [mode, setMode] = useState('mix');
+    const [qs, setQs] = useState(() => makeQuiz(pool, 'mix'));
+    const [i, setI] = useState(0);
+    const [res, setRes] = useState(null);
+    const [val, setVal] = useState('');
+    const [score, setScore] = useState(0);
+    const restart = m => { setMode(m); setQs(makeQuiz(pool, m)); setI(0); setRes(null); setVal(''); setScore(0); };
+    useEffect(() => { restart(mode); }, [cat]);
+    const modes = html`<div class="seg" style=${{ marginBottom: 14 }}>${[['mix', 'Mix'], ['cloze', 'Lücke'], ['mc', 'Auswahl'], ['type', 'Tippen']].map(([k, l]) => html`<button key=${k} class=${mode === k ? 'on' : ''} onClick=${() => restart(k)}>${l}</button>`)}</div>`;
+    if (i >= qs.length) {
+      return html`<div>${modes}<div class="card" style=${{ textAlign: 'center', padding: 28, display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center' }}>
+        <div class="display" style=${{ fontSize: 44, fontVariantNumeric: 'tabular-nums' }}>${score}/${qs.length}</div>
+        <p class="muted">${score >= qs.length * 0.8 ? 'Stark! Die Karten wandern in längere Intervalle.' : 'Die Fehler kommen im Karteikarten-Modus bald wieder.'}</p>
+        <button class="btn" onClick=${() => restart(mode)}>Neue Runde</button></div></div>`;
+    }
+    const q = qs[i], v = q.v;
+    const answer = ok => {
+      setRes({ ok });
+      if (ok) setScore(s => s + 1);
+      setStore(s => bump({ ...s, srs: { ...s.srs, [v.id]: schedule(s.srs[v.id], ok ? 'good' : 'again') } }));
+    };
+    const next = () => { setI(i + 1); setRes(null); setVal(''); };
+    const target = q.type === 'cloze' ? v.blank : v.es;
+    const typed = html`<div style=${{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <input id="quiz-input" class=${'field ' + (res ? (res.ok ? 'good' : 'bad') : '')} value=${val} disabled=${!!res} autoCapitalize="off" autoCorrect="off" spellCheck="false" placeholder="Antwort auf Spanisch"
+        onChange=${e => setVal(e.target.value)} onInput=${e => setVal(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter' && !res && val.trim()) answer(okTyped(val, target)); }} />
+      ${res ? html`<div class=${'card'} style=${{ background: res.ok ? 'var(--good-soft)' : 'var(--bad-soft)' }}><b>${res.ok ? 'Richtig.' : 'Richtig wäre:'}</b> ${target}<div class="muted" style=${{ marginTop: 4, fontSize: 13.5 }}>${v.ex} · ${v.exde}</div></div>`
+        : html`<button class="btn" disabled=${!val.trim()} onClick=${() => answer(okTyped(val, target))}>Prüfen</button>`}
+      <span class="muted" style=${{ fontSize: 12 }}>Fehlende Akzente zählen nicht als Fehler.</span>
+    </div>`;
+    return html`<div>${modes}
+      <div class="row" style=${{ marginBottom: 12 }}><div class="prog" style=${{ flex: 1 }}><i style=${{ width: (i / qs.length) * 100 + '%' }}></i></div><span class="muted" style=${{ fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>${i + 1}/${qs.length}</span></div>
+      <div class="card" style=${{ display: 'flex', flexDirection: 'column', gap: 14, padding: 18 }}>
+        <span class="eyebrow">${q.type === 'cloze' ? 'Lücke ergänzen' : q.type === 'mc' ? 'Was bedeutet das?' : 'Wie heißt das auf Spanisch?'}</span>
+        ${q.type === 'cloze' ? html`<div class="display" style=${{ fontSize: 22, lineHeight: 1.3 }}>${clozeOf(v)}</div><div class="muted">${v.exde}<br/>Grundform: <b style=${{ color: 'var(--fg)' }}>${v.es}</b></div>${typed}` : null}
+        ${q.type === 'mc' ? html`<div class="row"><div class="display" style=${{ fontSize: 26, flex: 1, overflowWrap: 'anywhere' }}>${v.es}</div><button class="icon-btn" onClick=${() => speak(v.es, store.settings.rate)} aria-label="Anhören"><${Icon} n="volume" s=${18} /></button></div>
+          <div style=${{ display: 'flex', flexDirection: 'column', gap: 8 }}>${q.opts.map(o => html`<button key=${o} class=${'opt ' + (res ? (o === v.de ? 'good' : '') : '')} disabled=${!!res} onClick=${() => answer(o === v.de)}>${o}</button>`)}</div>
+          ${res ? html`<div class="muted" style=${{ fontSize: 13.5 }}>${res.ok ? 'Richtig.' : 'Leider falsch.'} ${v.ex}</div>` : null}` : null}
+        ${q.type === 'type' ? html`<div class="display" style=${{ fontSize: 24 }}>${v.de}</div>${typed}` : null}
+        ${res ? html`<button class="btn" onClick=${next}>${i + 1 >= qs.length ? 'Ergebnis' : 'Weiter'}<${Icon} n="right" s=${18} /></button>` : null}
+      </div></div>`;
+  }
+  function WordList({ cat }) {
+    const { store } = useCtx();
+    const cats = CATS.filter(c => cat === 'all' || c.id === cat);
+    return html`<div style=${{ display: 'flex', flexDirection: 'column', gap: 16 }}>${cats.map(c => html`<section key=${c.id}>
+      <div class="eyebrow" style=${{ margin: '0 4px 8px' }}>${c.name}</div>
+      <div class="card" style=${{ padding: 4 }}>${VOCAB.filter(v => v.cat === c.id).map((v, i) => {
+        const s = store.srs[v.id];
+        const lvl = !s ? 'Neu' : s.interval >= 7 ? 'Gefestigt' : 'Lernen';
+        const col = !s ? 'var(--muted)' : s.interval >= 7 ? 'var(--good)' : 'var(--gold)';
+        return html`<div key=${v.id} class="row" style=${{ padding: '10px 12px', borderTop: i ? '1px solid var(--line)' : '0', alignItems: 'flex-start' }}>
+          <div style=${{ flex: 1, minWidth: 0 }}><div style=${{ fontWeight: 600 }}>${v.es}</div><div class="muted" style=${{ fontSize: 13.5 }}>${v.de}</div><div style=${{ fontSize: 12.5, marginTop: 4 }} class="muted">${v.ex}</div></div>
+          <div style=${{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}><button class="icon-btn" onClick=${() => speak(v.es, store.settings.rate)} aria-label=${'Anhören: ' + v.es}><${Icon} n="volume" s=${17} /></button><span style=${{ fontSize: 11, fontWeight: 600, color: col }}>${lvl}</span></div>
+        </div>`;
+      })}</div></section>`)}</div>`;
+  }
+  function Vocab() {
+    const { store } = useCtx();
+    const [tab, setTab] = useState('learn');
+    const [cat, setCat] = useState('all');
+    const now = Date.now();
+    const learned = Object.keys(store.srs).length;
+    const due = VOCAB.filter(v => store.srs[v.id] && store.srs[v.id].due <= now).length;
+    const todayN = (store.stats.days || {})[today()] || 0;
+    return html`<div class="col"><${Header} eyebrow="Wortschatz · Top 2000" title="Vokabeln" />
+      <div class="screen" key=${tab}>
+        <div class="row" style=${{ marginBottom: 12, alignItems: 'stretch' }}>
+          <div class="stat"><b>${due}</b><span>fällig</span></div><div class="stat"><b>${learned}<small class="muted" style=${{ fontSize: 13, fontWeight: 500 }}> / ${VOCAB.length}</small></b><span>begonnen</span></div><div class="stat"><b>${todayN}</b><span>heute geübt</span></div>
+        </div>
+        <div class="seg" style=${{ marginBottom: 12 }}>${[['learn', 'Karteikarten'], ['quiz', 'Abfrage'], ['list', 'Wortliste']].map(([k, l]) => html`<button key=${k} class=${tab === k ? 'on' : ''} onClick=${() => setTab(k)}>${l}</button>`)}</div>
+        <${CatChips} cat=${cat} setCat=${setCat} />
+        ${tab === 'learn' ? html`<${Learn} cat=${cat} />` : tab === 'quiz' ? html`<${Quiz} cat=${cat} />` : html`<${WordList} cat=${cat} />`}
+      </div></div>`;
+  }
+
+  // ───── 3. Rollenspiele ─────
+  function Scene({ sc, chats, onBack }) {
+    const { store, setStore, notify } = useCtx();
+    const [msgs, setMsgs] = useState(() => chats.current[sc.id] || [{ role: 'assistant', text: sc.open }]);
+    const [busy, setBusy] = useState(false);
+    const done = store.goals[sc.id] || [false, false, false];
+    const keep = m => { chats.current[sc.id] = m; setMsgs(m); };
+    const send = async text => {
+      const base = msgs.concat([{ role: 'user', text }]);
+      keep(base); setBusy(true);
+      let r;
+      try {
+        if (isLive(store.settings)) r = await liveScene(store.settings, sc, base);
+        else { await wait(650); r = demoSceneReply(sc, text, done); }
+      } catch (e) {
+        notify('Claude-API nicht erreichbar. Der Demo-Modus antwortet stattdessen.');
+        r = demoSceneReply(sc, text, done);
+      }
+      const g = sc.goals.map((_, i) => !!done[i] || !!(r.goals && r.goals[i]));
+      g.forEach((x, i) => { if (x && !done[i]) notify('Ziel erreicht: ' + sc.goals[i].de); });
+      setStore(s => ({ ...s, goals: { ...s.goals, [sc.id]: g } }));
+      const m = { role: 'assistant', text: r.reply, feedback: r.feedback };
+      keep(base.concat([m])); setBusy(false);
+      if (store.settings.autoSpeak) speak(r.reply, store.settings.rate);
+    };
+    const reset = () => { chats.current[sc.id] = null; setMsgs([{ role: 'assistant', text: sc.open }]); setStore(s => ({ ...s, goals: { ...s.goals, [sc.id]: [false, false, false] } })); };
+    const count = done.filter(Boolean).length;
+    return html`<div class="col">
+      <header class="head" style=${{ paddingBottom: 4 }}>
+        <div class="row" style=${{ minWidth: 0 }}><button class="round" onClick=${onBack} aria-label="Zurück"><${Icon} n="left" s=${20} /></button>
+          <div style=${{ minWidth: 0 }}><div class="eyebrow">${sc.who}</div><h1 class="display" style=${{ fontSize: 22 }}>${sc.title}</h1></div></div>
+        <button class="round" onClick=${reset} aria-label="Szene neu starten"><${Icon} n="redo" s=${19} /></button>
+      </header>
+      <div style=${{ padding: '0 16px 8px', flexShrink: 0 }}><div class="card" style=${{ padding: '8px 14px' }}>
+        ${sc.goals.map((g, i) => html`<div key=${i} class=${'goal ' + (done[i] ? 'done' : '')}><${Icon} n=${done[i] ? 'ccheck' : 'circle'} s=${20} /><span>${g.de}</span></div>`)}
+        ${count === 3 ? html`<div style=${{ color: 'var(--good)', fontWeight: 600, fontSize: 13, padding: '4px 0 6px' }}>Alle Ziele erreicht. Starte die Szene neu, um sie noch einmal zu üben.</div>` : null}
+      </div></div>
+      <${ChatPane} msgs=${msgs} busy=${busy} onSend=${send} placeholder="Responde en español …" />
+    </div>`;
+  }
+  function RolePlay() {
+    const { store } = useCtx();
+    const [open, setOpen] = useState(null);
+    const chats = useRef({});
+    if (open) return html`<${Scene} sc=${SCENARIOS.find(s => s.id === open)} chats=${chats} onBack=${() => setOpen(null)} />`;
+    return html`<div class="col"><${Header} eyebrow="Szenarien · B1" title="Rollenspiele" />
+      <div class="screen" style=${{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        ${SCENARIOS.map(sc => {
+          const d = (store.goals[sc.id] || []).filter(Boolean).length;
+          return html`<button key=${sc.id} class="card" style=${{ textAlign: 'left', display: 'flex', gap: 14, alignItems: 'center', width: '100%' }} onClick=${() => setOpen(sc.id)}>
+            <div class="tile" style=${{ background: 'hsl(' + sc.hue + ' 62% 46%)' }}>${sc.letter}</div>
+            <div style=${{ flex: 1, minWidth: 0 }}><div style=${{ fontWeight: 600 }}>${sc.title}</div><div class="muted" style=${{ fontSize: 13.5 }}>${sc.sub}</div>
+              <div class="row" style=${{ marginTop: 8, gap: 8 }}><div class="prog" style=${{ flex: 1 }}><i style=${{ width: (d / 3) * 100 + '%' }}></i></div><span class="muted" style=${{ fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>${d}/3 Ziele</span></div></div>
+            <${Icon} n="right" s=${18} /></button>`;
+        })}
+      </div></div>`;
+  }
+
+  // ───── 4. Übersetzer ─────
+  function Translator() {
+    const { store, notify } = useCtx();
+    const [text, setText] = useState('');
+    const [res, setRes] = useState(null);
+    const [sel, setSel] = useState(null);
+    const [busy, setBusy] = useState(false);
+    const run = async t => {
+      const q = (t == null ? text : t).trim();
+      if (!q) return;
+      setBusy(true); setSel(null);
+      let r;
+      try {
+        if (isLive(store.settings)) { r = await liveTranslate(store.settings, q); r.note = ''; r.words = Array.isArray(r.words) ? r.words.filter(Array.isArray) : []; r.es = r.es || ''; r.de = r.de || ''; }
+        else { await wait(350); r = demoTranslate(q); }
+      } catch (e) { notify('Claude-API nicht erreichbar. Der Demo-Modus übersetzt stattdessen.'); r = demoTranslate(q); }
+      setRes(r); setBusy(false);
+    };
+    const w = res && sel != null ? res.words[sel] : null;
+    return html`<div class="col"><${Header} eyebrow="Wort für Wort" title="Übersetzer" />
+      <div class="screen" style=${{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div class="card" style=${{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <label class="lbl" for="tr-input">Deutscher oder spanischer Satz</label>
+          <textarea id="tr-input" rows="3" class="field" style=${{ resize: 'none' }} value=${text} placeholder="z. B. Ayer fui al médico …" onChange=${e => setText(e.target.value)} onInput=${e => setText(e.target.value)}></textarea>
+          <button class="btn" disabled=${busy || !text.trim()} onClick=${() => run()}>${busy ? 'Analysiere …' : 'Übersetzen & analysieren'}</button>
+        </div>
+        ${!res ? html`<div><div class="eyebrow" style=${{ margin: '0 4px 8px' }}>Beispiele</div><div style=${{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          ${EXAMPLES.slice(0, 5).map(ex => html`<button key=${ex.es} class="card" style=${{ textAlign: 'left', padding: '12px 14px' }} onClick=${() => { setText(ex.es); run(ex.es); }}><div style=${{ fontWeight: 500 }}>${ex.es}</div><div class="muted" style=${{ fontSize: 13 }}>${ex.de}</div></button>`)}</div></div>` : null}
+        ${res ? html`<div class="card" style=${{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div class="eyebrow">${res.dir === 'de-es' ? 'Spanisch' : 'Deutsch'}</div>
+          <div class="row" style=${{ alignItems: 'flex-start' }}><div class="display" style=${{ fontSize: 21, lineHeight: 1.3, flex: 1, overflowWrap: 'anywhere' }}>${res.dir === 'de-es' ? (res.es || '–') : res.de}</div>
+            ${res.es ? html`<button class="icon-btn" onClick=${() => speak(res.es, store.settings.rate)} aria-label="Spanisch anhören"><${Icon} n="volume" s=${18} /></button>` : null}</div>
+          ${res.note ? html`<div class="muted" style=${{ fontSize: 13, background: 'var(--warn-soft)', padding: '8px 12px', borderRadius: 12, color: 'var(--fg)' }}>${res.note}</div>` : null}
+          ${res.words.length ? html`<div><div class="eyebrow" style=${{ marginBottom: 8 }}>Spanischer Satz, Wort für Wort · antippen</div>
+            <div style=${{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>${res.words.map((x, i) => html`<button key=${i} class=${'word ' + (sel === i ? 'on ' : '') + (x[1] === '?' ? 'unk' : '')} onClick=${() => setSel(sel === i ? null : i)}>${x[0]}</button>`)}</div></div>` : null}
+          ${w ? html`<div style=${{ background: 'var(--soft)', borderRadius: 16, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div class="row"><div class="display" style=${{ fontSize: 22, flex: 1 }}>${w[0]}</div><button class="icon-btn" style=${{ background: 'var(--surface)' }} onClick=${() => speak(w[0], store.settings.rate)} aria-label="Anhören"><${Icon} n="volume" s=${17} /></button></div>
+            ${[['Bedeutung', w[5]], ['Grundform', w[1]], ['Wortart', w[2]], ['Zeitform / Form', w[3]], ['Rolle im Satz', w[4]]].map(([k, v]) => html`<div key=${k} style=${{ display: 'flex', gap: 10, fontSize: 14 }}><span class="muted" style=${{ width: 104, flexShrink: 0 }}>${k}</span><span style=${{ fontWeight: 500, minWidth: 0, overflowWrap: 'anywhere' }}>${v}</span></div>`)}</div>` : null}
+        </div>` : null}
+      </div></div>`;
+  }
+
+  // ───── Einstellungen ─────
+  function Settings({ onClose }) {
+    const { store, setStore, notify } = useCtx();
+    const s = store.settings;
+    const set = p => setStore(x => ({ ...x, settings: { ...x.settings, ...p } }));
+    const [confirm, setConfirm] = useState(false);
+    const [code, setCode] = useState('');
+    const doExport = () => {
+      const c = exportState(store); setCode(c);
+      try { navigator.clipboard.writeText(c).then(() => notify('Code kopiert. Füge ihn auf dem anderen Gerät ein.')).catch(() => notify('Code erstellt. Markiere und kopiere ihn.')); } catch (e) { notify('Code erstellt. Markiere und kopiere ihn.'); }
+    };
+    const doImport = () => {
+      const r = importState(store, code);
+      if (!r.ok) { notify('Der Code ist ungültig. Er beginnt mit HB1:'); return; }
+      setStore(r.store); setCode(''); notify('Lernstand übernommen (' + r.merged + ' Karten aktualisiert).');
+    };
+    return html`<div class="sheet-bg" onClick=${onClose}><div class="sheet" onClick=${e => e.stopPropagation()} role="dialog" aria-label="Einstellungen">
+      <div class="row"><h2 class="display" style=${{ fontSize: 24, flex: 1 }}>Einstellungen</h2><button class="round" onClick=${onClose} aria-label="Schließen"><${Icon} n="x" s=${20} /></button></div>
+      <div class="card"><span class="lbl">KI-Modus</span>
+        <div class="seg"><button class=${s.mode !== 'demo' ? 'on' : ''} onClick=${() => set({ mode: 'auto' })}>Claude (wenn Key)</button><button class=${s.mode === 'demo' ? 'on' : ''} onClick=${() => set({ mode: 'demo' })}>Nur Demo</button></div>
+        <label class="lbl" for="api-key" style=${{ marginTop: 14 }}>Anthropic-API-Key</label>
+        <input id="api-key" class="field" type="password" autoComplete="off" autoCapitalize="off" placeholder="sk-ant-…" value=${s.apiKey} onChange=${e => set({ apiKey: e.target.value.trim() })} onInput=${e => set({ apiKey: e.target.value.trim() })} />
+        <label class="lbl" for="api-model" style=${{ marginTop: 14 }}>Modell</label>
+        <input id="api-model" class="field" value=${s.model} autoCapitalize="off" onChange=${e => set({ model: e.target.value.trim() })} onInput=${e => set({ model: e.target.value.trim() })} />
+        <p class="muted" style=${{ fontSize: 12.5, marginTop: 10 }}>Der Key bleibt nur in diesem Browser (localStorage) und geht direkt an api.anthropic.com. Ohne Key läuft der Demo-Modus mit Regeln und Beispieldaten. Wenn die Seite in einer eingeschränkten Vorschau läuft, kann der Browser den API-Aufruf blockieren. Dann antwortet automatisch der Demo-Modus.</p></div>
+      <div class="card"><div class="row"><div style=${{ flex: 1 }}><div style=${{ fontWeight: 600 }}>Antworten vorlesen</div><div class="muted" style=${{ fontSize: 13 }}>Tutor und Rollenspiel sprechen automatisch</div></div>
+        <div class="seg" style=${{ width: 120 }}><button class=${s.autoSpeak ? 'on' : ''} onClick=${() => set({ autoSpeak: true })}>An</button><button class=${!s.autoSpeak ? 'on' : ''} onClick=${() => set({ autoSpeak: false })}>Aus</button></div></div>
+        <label class="lbl" for="rate" style=${{ marginTop: 14 }}>Sprechtempo: ${Number(s.rate).toFixed(2)}×</label>
+        <input id="rate" type="range" min="0.6" max="1.2" step="0.05" value=${s.rate} style=${{ width: '100%' }} onChange=${e => set({ rate: parseFloat(e.target.value) })} onInput=${e => set({ rate: parseFloat(e.target.value) })} />
+        <button class="btn soft" style=${{ marginTop: 10, width: '100%' }} onClick=${() => speak('Hola, ¿qué tal? Esta es una prueba de voz.', s.rate)}><${Icon} n="volume" s=${18} />Stimme testen</button></div>
+      <div class="card"><div style=${{ fontWeight: 600, marginBottom: 4 }}>Lernstand übertragen</div>
+        <div class="muted" style=${{ fontSize: 13, marginBottom: 10 }}>Erstelle auf einem Gerät einen Code und füge ihn auf dem anderen ein. Der API-Key ist nicht enthalten. Beim Einfügen gewinnt pro Karte der weiter gelernte Stand.</div>
+        <label class="lbl" for="sync-code">Code</label>
+        <textarea id="sync-code" rows="3" class="field" style=${{ resize: 'none', fontSize: 12, wordBreak: 'break-all' }} value=${code} placeholder="HB1:…" onChange=${e => setCode(e.target.value)} onInput=${e => setCode(e.target.value)}></textarea>
+        <div class="row" style=${{ marginTop: 10 }}><button class="btn soft" style=${{ flex: 1 }} onClick=${doExport}>Code erstellen</button><button class="btn" style=${{ flex: 1 }} disabled=${!code.trim()} onClick=${doImport}>Einfügen</button></div></div>
+      <div class="card"><div style=${{ fontWeight: 600, marginBottom: 4 }}>Lernfortschritt</div><div class="muted" style=${{ fontSize: 13, marginBottom: 10 }}>Karteikarten, Rollenspiel-Ziele und Tutor-Verlauf löschen.</div>
+        ${confirm ? html`<div class="row"><button class="btn ghost" style=${{ flex: 1 }} onClick=${() => setConfirm(false)}>Abbrechen</button><button class="btn" style=${{ flex: 1, background: 'var(--bad)', color: '#fff' }} onClick=${() => { setStore(x => ({ ...x, srs: {}, goals: {}, tutor: [], stats: { days: {} } })); setConfirm(false); notify('Fortschritt zurückgesetzt.'); }}>Endgültig löschen</button></div>`
+          : html`<button class="btn ghost" style=${{ width: '100%' }} onClick=${() => setConfirm(true)}><${Icon} n="redo" s=${18} />Zurücksetzen</button>`}</div>
+    </div></div>`;
+  }
+
+  // ───── App ─────
+  const TABS = [['tutor', 'Tutor', 'chat'], ['vocab', 'Vokabeln', 'layers'], ['roles', 'Rollenspiele', 'users'], ['trans', 'Übersetzer', 'lang']];
+  function App() {
+    const [store, setStore] = useState(load);
+    const [tab, setTab] = useState('tutor');
+    const [sheet, setSheet] = useState(false);
+    const [toast, setToast] = useState('');
+    useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }, [store]);
+    useEffect(() => { try { speechSynthesis.getVoices(); } catch (e) {} }, []);
+    const [vn, setVn] = useState(VOCAB.length);
+    useEffect(() => {
+      let off = false;
+      VOCAB_FILES.forEach((f, k) => {
+        fetch(f).then(r => r.ok ? r.json() : []).then(rows => { if (!off && addVocabRows(rows, 'p' + (k + 1))) setVn(VOCAB.length); }).catch(() => {});
+      });
+      return () => { off = true; };
+    }, []);
+    const tref = useRef(null);
+    const notify = useCallback(m => { setToast(m); clearTimeout(tref.current); tref.current = setTimeout(() => setToast(''), 3400); }, []);
+    const ctx = { store, setStore, notify, openSettings: () => setSheet(true) };
+    return html`<${Ctx.Provider} value=${ctx}><div class="phone">
+      ${toast ? html`<div class="toast" role="status">${toast}</div>` : null}
+      ${tab === 'tutor' ? html`<${Tutor} key="t" />` : tab === 'vocab' ? html`<${Vocab} key=${'v' + vn} />` : tab === 'roles' ? html`<${RolePlay} key="r" />` : html`<${Translator} key="x" />`}
+      <nav class="tabbar" aria-label="Hauptnavigation">${TABS.map(([k, l, ic]) => html`<button key=${k} class=${'tab ' + (tab === k ? 'on' : '')} aria-current=${tab === k ? 'page' : undefined} onClick=${() => setTab(k)}><${Icon} n=${ic} s=${22} sw=${tab === k ? 2.4 : 1.9} /><span>${l}</span></button>`)}</nav>
+      ${sheet ? html`<${Settings} onClose=${() => setSheet(false)} />` : null}
+    </div><//>`;
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+})();
+</script>
+
+</body>
+</html>
